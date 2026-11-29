@@ -103,15 +103,41 @@ memory:
 # as unattributed "Hermes background" (45% of November by 15 Nov, Spend #11). Pin them
 # to the cheapest model, cap the review's replay and compact earlier (the tag is
 # model.default_headers, at the top).
+# 29 Nov (section9-hq #316/#323, read against hermes-agent v0.23.3): aux calls do NOT
+# get provider_routing above ("do NOT propagate to aux calls by design",
+# hermes_cli/config_defaults.py), so each pinned task repeats the DeepSeek allow-list in
+# its own extra_body. Every other aux task (vision, mcp, curator, goals, kanban, MoA...)
+# is unused here: no MCP servers, no external memory provider, curator.consolidate off.
 auxiliary:
+  # In-run: summarises the middle of a long session at threshold_tokens (below). Kept:
+  # it is what keeps a run's context, and so its cost, bounded.
   compression:
     provider: openrouter
     model: deepseek/deepseek-v4.1-flash
+    extra_body:
+      provider: {data_collection: "deny", ignore: ["x-ai"], order: ["relace", "open-inference", "coreweave"], only: ["relace", "open-inference", "coreweave"], allow_fallbacks: true}
+  # model_upgrade_enabled: false keeps the instant derived title and never calls a model.
   title_generation:
     provider: openrouter
     model: deepseek/deepseek-v4.1-flash
     model_upgrade_enabled: false
+  # approvals.mode defaults to "smart": a one-word APPROVE/DENY verdict (max 16 tokens)
+  # per flagged command. It was on `auto` (the agent's own model, on any provider). Kept,
+  # because it gates commands; pinned to DeepSeek on our three providers.
+  approval:
+    provider: openrouter
+    model: deepseek/deepseek-v4.1-flash
+    extra_body:
+      provider: {data_collection: "deny", ignore: ["x-ai"], order: ["relace", "open-inference", "coreweave"], only: ["relace", "open-inference", "coreweave"], allow_fallbacks: true}
+  # Off (29 Nov): the post-turn memory/skill review fork. It starts after the reply,
+  # once a run has made 10 tool calls (skills.creation_nudge_interval), i.e. after
+  # nearly every run, and replays up to max_input_tokens over up to 16 iterations,
+  # all after the dispatcher's /key delta has closed. What it writes is gateway-wide
+  # memory and skills shared by every agent, which no brief relies on (know-how lives
+  # in the briefs and /opt/skills). Upstream already skips it for cron runs. The
+  # memory tool itself stays (memory.memory_enabled); pins kept in case it is re-enabled.
   background_review:
+    enabled: false
     provider: openrouter
     model: deepseek/deepseek-v4.1-flash
     max_input_tokens: 32000

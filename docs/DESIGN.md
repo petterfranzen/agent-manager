@@ -162,6 +162,26 @@ The ledger records both the model that answered (`model`, from the reply's
 model asked for (`model_requested`), and the Capacity issue rolls spend up by
 agent *and* model.
 
+### Hermes side-calls (section9-hq #316, #323)
+
+Hermes makes model calls of its own besides the agent's turn. Read against
+hermes-agent v0.23.3; settings in `hermes/config.yaml` under `auxiliary:`.
+
+| Feature | When it calls | Here |
+|---|---|---|
+| Background review (memory/skill) | after the reply, once a run made 10 tool calls; up to 16 iterations | **off** (29 Nov): billed after the run's `/key` delta, writes gateway-wide memory no brief uses |
+| Compression | in-run, at 120K tokens | on, DeepSeek on our three providers |
+| Smart approvals | in-run, one 16-token verdict per flagged command | on, DeepSeek on our three providers |
+| Session titles | once per session | no call (`model_upgrade_enabled: false`) |
+| Delegation, fallback chain | in-run | pinned to DeepSeek first (above) |
+| Prompt-cache keep-alive | only while one tool runs past 25 min | never fires (terminal timeout 600 s) |
+| Curator | weekly when idle | prune only, no model (`consolidate` off) |
+| Vision, MCP, goals, kanban, MoA, memory query rewrite | only when used | unused |
+
+Aux calls do not inherit `provider_routing`, so each pinned task repeats the
+DeepSeek allow-list in its own `extra_body.provider`; CI checks that any such
+block keeps `data_collection: deny` and ignores `x-ai`.
+
 ## Images
 
 `paperclip` runs a slim repackaging of the official Paperclip image, not the

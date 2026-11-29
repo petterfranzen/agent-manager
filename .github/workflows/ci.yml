@@ -45,6 +45,11 @@ jobs:
           assert "x-ai" in c["provider_routing"]["ignore"]
           assert c["terminal"]["backend"] == "ssh"
           assert c["terminal"]["env_passthrough"] == []
+          # Aux calls skip provider_routing (hermes-agent v0.23.3), so each pinned one carries its own.
+          for task, block in c["auxiliary"].items():
+              route = block.get("extra_body", {}).get("provider")
+              assert route is None or (route["data_collection"] == "deny" and "x-ai" in route["ignore"]), task
+          assert c["auxiliary"]["background_review"]["enabled"] is False
           print("hermes config ok")
           EOF
       - name: Portfolio compose (Hetzner)
