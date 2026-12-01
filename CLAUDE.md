@@ -47,9 +47,10 @@ sessions: a normal key only sees itself, and a management key can mint keys.
   has no CI, so your review and QA are the gate. `portfolio` too (Petter, 16 Nov): it
   deploys on merge, so send Petter a summary after each portfolio merge.
 - No agent PR merges without a `QA: pass` comment (posted after the PR's last push)
-  from Togusa or from another agent that did not write the PR (Petter, 3 Nov: any
-  teammate can fill in), unless Petter waives it for that PR. If a PR can't wait for
-  Togusa's next sweep, give Togusa a `priority:high` QA task on the board.
+  from Togusa, from another agent that did not write the PR (Petter, 3 Nov: any
+  teammate can fill in), or for now an independent Claude reviewer (Petter, 1 Dec:
+  "Claude QA for now, use another agent to review your work"), unless Petter waives
+  it for that PR. If a PR can't wait for Togusa's next sweep, give Togusa a `priority:high` QA task on the board.
 - Low-risk tier (Petter, 10 Nov): a PR that only adds a new `nights/` folder in
   `ghost-in-the-machine`, or only changes docs, merges on green CI and a valid
   `QA: pass` without your code review. Still check that every path is in the tier
