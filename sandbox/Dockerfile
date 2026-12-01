@@ -17,7 +17,7 @@ ARG CHROMIUM_SHELL_REVISION=1248
 ARG CHROMIUM_SHELL_SHA256=4fa61f0ba0b4f89b7bec242c32ca16d3bccf69dbfef0651924a9ba8fede5f9d6
 # Every apt package (ours and Playwright's browser libraries) comes from this dated
 # snapshot of the Ubuntu archive. Bump it with the base image, to a date at least 24 h old.
-ARG UBUNTU_SNAPSHOT=20261118T000000Z
+ARG UBUNTU_SNAPSHOT=20261130T000000Z
 # Ponytail v5.3.3; the build checks the tag still points at this commit.
 ARG PONYTAIL_TAG=v5.3.3
 ARG PONYTAIL_COMMIT=7801d061243d7b753bad0e0b3c057cd250b11755

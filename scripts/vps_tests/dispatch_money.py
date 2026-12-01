@@ -489,8 +489,11 @@ class TestCapacity(Base):
     def test_a_corrupt_ledger_line_is_skipped_not_fatal(self):
         path = self.t / "state" / "runs.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("not json\n" + json.dumps({"start": "2026-11-04T10:00:00+00:00", "end":
-            "2026-11-04T10:10:00+00:00", "agent": "Batou", "type": "qa", "seconds": 600,
+        # A run from an hour ago: a fixed date drops out of the report's window as the calendar moves.
+        end = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)
+        start = end - dt.timedelta(minutes=10)
+        path.write_text("not json\n" + json.dumps({"start": start.isoformat(), "end":
+            end.isoformat(), "agent": "Batou", "type": "qa", "seconds": 600,
             "outcome": "ok", "cost_usd": 0.02, "cpu": {"credits": 10}, "queue_before": 1}) + "\n")
         self.capacity()
         body = next(i["body"] for i in self.stub.issues.values() if i["title"] == "Capacity")
