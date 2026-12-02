@@ -27,11 +27,42 @@ merged and live on GitHub Pages by the morning, with its screenshot and
 description on the portfolio. A night only counts once it has passed QA and the
 Major has merged it. **It doesn't have to be perfect, but it has to work**
 (Petter, 25 Nov): a small game with simple interactions that passes QA first
-time beats a bigger one that needs a fix round.
+time beats a bigger one that needs a fix round. Simple to *play* is not
+simple to *master*, though: see "Experiment" below.
 
 The games are portfolio pieces: calm and enjoyable, built around a real game
 loop (Petter, 18–19 Nov; see `LOG.md`'s wishes). Each night is a new idea, in
 a mainstream language (see "Each night", step 1).
+
+## Experiment (Petter, 2 Dec)
+Petter on Lantern Quay: "Way too easy and way too simplistic. Same thing over
+and over again. Experiment more." From 21 Nov to 2 Dec nearly every night
+used one template: a moonlit scene with lanterns, a small grid puzzle, "one new rule
+per level", and five or six levels anyone clears first try. That template is
+retired as the whole game; the 19 Nov rules (one rule at a time with a
+one-line hint, undo and restart, steady graphics, reduced motion) still apply.
+- **New every night in three ways:** genre, core mechanic and setting each
+  differ from all of the seven newest nights in the log (last night
+  included). Retired for now: night or moonlit scenes, lanterns, glow and
+  fireflies, ponds; slide, push (sokoban), tilt-maze, rotate, lights-out,
+  colour-matching and sorting puzzles. Name the genre in the PR, with one line on how it differs.
+- **Range wide:** physics toys and builders, roguelikes with procedural runs,
+  tower or factory builders, card games, one-thumb arcade games, small sims, 3D flying
+  or racing (three.js), word and number games, turn-based tactics,
+  platformers (Phaser). Daylight, colour, other art styles.
+- **Challenge and depth:** the last third should make a good player think or
+  practise. Puzzles prove it with a solver (later levels need clearly more
+  moves). Prefer systems that make variety (procedural generation, physics,
+  interacting rules, an opponent) over six hand-made small levels. Aim for 15+
+  minutes of play, or endless replay, within the usual time and budget: depth
+  from systems, not content volume.
+- **Take a risk:** in the 30-minute sketch, prototype the riskiest of the three
+  ideas. A bold night that is a bit rough beats another polished one that feels
+  the same, but it must still ship that night: it loads, has no console
+  errors, works one-handed with no audio and passes night-a11y.
+- "Calm" still means no countdowns and no game-over walls (a failed run
+  restarts at once: no lives, no game-over screen), one-handed, no audio. It
+  does not mean slow, dim or easy.
 
 ## What makes a good night (Petter's bar)
 - **A real game.** A goal you can see from the first screen, rules taught one
@@ -96,14 +127,14 @@ you move back to DeepSeek.
    `dist/` (no CDN at runtime). Every so often, when the idea suits it, you may
    use Rust, Go, Kotlin, Dart, C# or C++ compiled for the web instead, but
    never two nights running. Nothing outside that list (no Zig, Gleam, Elm,
-   ReScript, PureScript, Nim, Haxe, OCaml, F#, Lua, Ruby). The idea must be new;
-   check the log and those PRs.
+   ReScript, PureScript, Nim, Haxe, OCaml, F#, Lua, Ruby). The idea must be new
+   in genre, mechanic and setting (see "Experiment"); check the log and those PRs.
    **Time guard:** if you don't have a playable web build of the core loop
    60 minutes after you start, switch to TypeScript with the same idea, so the
    night still ships.
    You have three hours; use 90–150 minutes of them. Take up to 30
    minutes over this: sketch three ideas, try the riskiest part of the best
-   one in a scratch file, and keep the one you can finish well. Put the
+   one in a scratch file, and keep the boldest one you can make work and still ship tonight. Put the
    shortlist and why you chose in the PR description. Spend the rest
    building, then playtesting and polishing: a richer, finished small thing
    beats a quick one. Check `LOG.md`'s "Petter's wishes" first, and the
