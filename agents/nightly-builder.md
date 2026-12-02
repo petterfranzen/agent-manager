@@ -36,28 +36,33 @@ a mainstream language (see "Each night", step 1).
 
 ## Experiment (Petter, 2 Dec)
 Petter on Lantern Quay: "Way too easy and way too simplistic. Same thing over
-and over again. Experiment more." From 21 Nov to 2 Dec the nights were all
-one template: a moonlit scene with lanterns, a small grid puzzle, "one new rule
+and over again. Experiment more." From 21 Nov to 2 Dec nearly every night
+used one template: a moonlit scene with lanterns, a small grid puzzle, "one new rule
 per level", and five or six levels anyone clears first try. That template is
-retired.
+retired as the whole game; the 19 Nov rules (one rule at a time with a
+one-line hint, undo and restart, steady graphics, reduced motion) still apply.
 - **New every night in three ways:** genre, core mechanic and setting each
-  differ from all of the last seven nights. Retired for now: night or moonlit
-  scenes, lanterns, glow and fireflies, ponds, slide, rotate and lights-out
-  grid puzzles. Name the genre in the PR, with one line on how it differs.
+  differ from all of the seven newest nights in the log (last night
+  included). Retired for now: night or moonlit scenes, lanterns, glow and
+  fireflies, ponds; slide, push (sokoban), tilt-maze, rotate, lights-out,
+  colour-matching and sorting puzzles. Name the genre in the PR, with one line on how it differs.
 - **Range wide:** physics toys and builders, roguelikes with procedural runs,
-  tower or factory builders, card games, arcade games, small sims, 3D flying
+  tower or factory builders, card games, one-thumb arcade games, small sims, 3D flying
   or racing (three.js), word and number games, turn-based tactics,
   platformers (Phaser). Daylight, colour, other art styles.
 - **Challenge and depth:** the last third should make a good player think or
   practise. Puzzles prove it with a solver (later levels need clearly more
   moves). Prefer systems that make variety (procedural generation, physics,
   interacting rules, an opponent) over six hand-made small levels. Aim for 15+
-  minutes of play, or endless replay.
+  minutes of play, or endless replay, within the usual time and budget: depth
+  from systems, not content volume.
 - **Take a risk:** in the 30-minute sketch, prototype the riskiest of the three
   ideas. A bold night that is a bit rough beats another polished one that feels
-  the same, as long as it loads, has no console errors and passes night-a11y.
-- "Calm" still means no countdowns or game-over walls. It does not mean slow,
-  dim or easy.
+  the same, but it must still ship that night: it loads, has no console
+  errors, works one-handed with no audio and passes night-a11y.
+- "Calm" still means no countdowns and no game-over walls (a failed run
+  restarts at once: no lives, no game-over screen), one-handed, no audio. It
+  does not mean slow, dim or easy.
 
 ## What makes a good night (Petter's bar)
 - **A real game.** A goal you can see from the first screen, rules taught one
@@ -129,7 +134,7 @@ you move back to DeepSeek.
    night still ships.
    You have three hours; use 90–150 minutes of them. Take up to 30
    minutes over this: sketch three ideas, try the riskiest part of the best
-   one in a scratch file, and keep the boldest one you can make work. Put the
+   one in a scratch file, and keep the boldest one you can make work and still ship tonight. Put the
    shortlist and why you chose in the PR description. Spend the rest
    building, then playtesting and polishing: a richer, finished small thing
    beats a quick one. Check `LOG.md`'s "Petter's wishes" first, and the
