@@ -228,10 +228,12 @@ flowchart LR
 Screenshots live on per-PR `shots/...` branches and are linked from the PR,
 because GitHub's API can't attach images.
 
-**Skills.** Ponytail (v5.3.3) and Impeccable (4.8.0) are installed in the
-sandbox image under `/opt/skills`, read-only, and the briefs tell Ishikawa,
-Batou and Togusa when to read them. Neither is installed in Hermes itself: as
-Hermes plugins they would be gateway-wide, so every agent would pay
+**Skills.** Ponytail (v5.3.3) and Impeccable (4.13.0, with its `impeccable`
+CLI) are installed in the sandbox image under `/opt/skills`, read-only and
+outside the `~/.hermes` tree Hermes's file sync owns, and the briefs tell
+Ishikawa (Ponytail), Batou and Togusa (Impeccable) when to read them.
+Neither is installed in Hermes itself: as Hermes plugins they would be
+gateway-wide, so every agent would pay
 Ponytail's per-turn rules and Impeccable's design hook would scan every
 agent's writes (Ishikawa, SEC-19).
 

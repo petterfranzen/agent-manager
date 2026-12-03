@@ -1,6 +1,7 @@
 # Where agent commands run (Hermes connects over SSH). Holds git, gh, gitleaks,
 # mise for per-project toolchains, Node with Playwright and a headless Chromium
-# (`shoot`), and the pinned Ponytail skill under /opt/skills.
+# (`shoot`), the Impeccable CLI, and the pinned Ponytail and Impeccable skills
+# under /opt/skills.
 # No model keys ever live here.
 # Everything is pinned; bump versions only once a release is 24 h old.
 FROM ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944
@@ -21,6 +22,12 @@ ARG UBUNTU_SNAPSHOT=20261130T000000Z
 # Ponytail v5.3.3; the build checks the tag still points at this commit.
 ARG PONYTAIL_TAG=v5.3.3
 ARG PONYTAIL_COMMIT=7801d061243d7b753bad0e0b3c057cd250b11755
+# Impeccable: the CLI comes from impeccable/package-lock.json (npm ci, integrity-checked,
+# its engine included) and the build checks it installs this version. Its skill files
+# come from the same release's tag, checked against this commit. Bump all three together.
+ARG IMPECCABLE_VERSION=4.13.0
+ARG IMPECCABLE_TAG=skill-v4.13.0
+ARG IMPECCABLE_COMMIT=ffa209d130a8f7dd46f63b461d26c7d3f0a32911
 
 # The snapshot is served over HTTPS, so the CA bundle comes first, from the release
 # pocket (fixed since release; apt checks it against the archive's signing key). Then
@@ -93,6 +100,28 @@ RUN set -eu; git clone -q --depth 1 --branch "${PONYTAIL_TAG}" https://github.co
  && echo "ponytail ${PONYTAIL_TAG} ${PONYTAIL_COMMIT}" > /opt/skills/ponytail/VERSION \
  && rm -rf /tmp/ponytail
 
+# Impeccable (Apache-2.0), for UI audit and critique: the CLI and its skill files,
+# read-only, next to Ponytail. Never under ~/.hermes: Hermes's SSH file sync pushes
+# that tree and pulls it back, and Impeccable's root-owned skill there made every
+# sync fail and resend it (1 Nov, section9-hq #35). We never run `impeccable install`,
+# so no hooks are written. Telemetry and update checks are off; the browser is the
+# wrapper above, and SSH sessions get these through pam_env.
+ENV IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_NO_UPDATE_CHECK=1 \
+    IMPECCABLE_BROWSER=/usr/local/bin/chromium-headless-shell IMPECCABLE_SKILL_DIR=/opt/skills/impeccable
+COPY impeccable/package.json impeccable/package-lock.json /opt/impeccable/
+RUN set -eu; (cd /opt/impeccable && npm ci --omit=dev --ignore-scripts --no-fund --no-audit --no-update-notifier) \
+ && [ "$(node -p 'require("/opt/impeccable/node_modules/impeccable/package.json").version')" = "${IMPECCABLE_VERSION}" ] \
+ && ln -s /opt/impeccable/node_modules/impeccable/cli/bin/cli.js /usr/local/bin/impeccable \
+ && git clone -q --depth 1 --branch "${IMPECCABLE_TAG}" https://github.com/pbakaus/impeccable /tmp/impeccable \
+ && [ "$(git -C /tmp/impeccable rev-parse HEAD)" = "${IMPECCABLE_COMMIT}" ] \
+ && cp -r /tmp/impeccable/.hermes/skills/impeccable /opt/skills/impeccable \
+ && cp /tmp/impeccable/LICENSE /opt/skills/impeccable/ \
+ && echo "impeccable ${IMPECCABLE_TAG} ${IMPECCABLE_COMMIT}" > /opt/skills/impeccable/VERSION \
+ && rm -rf /tmp/impeccable /root/.npm \
+ && printf '%s\n' "IMPECCABLE_NO_TELEMETRY=1" "IMPECCABLE_NO_UPDATE_CHECK=1" \
+      "IMPECCABLE_BROWSER=/usr/local/bin/chromium-headless-shell" \
+      "IMPECCABLE_SKILL_DIR=/opt/skills/impeccable" >> /etc/environment
+
 # Non-root agent user, no sudo. Key-only SSH, no root login, no forwarding.
 RUN useradd -m -u 10001 -s /bin/bash agent \
  # '*' = no password but not locked; sshd may refuse key logins to locked ('!') accounts.
@@ -120,7 +149,8 @@ USER agent
 RUN echo 'eval "$(mise activate bash)"' >> ~/.bashrc \
  && mkdir -p ~/work ~/.config/gh
 # No skills under ~/.hermes: Hermes's SSH file sync owns that tree. Impeccable's
-# root-owned 22 MB skill there made every sync fail and resend it (1 Nov).
+# root-owned 22 MB skill there made every sync fail and resend it (1 Nov); the
+# agents' skills live under /opt/skills instead.
 USER root
 
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
