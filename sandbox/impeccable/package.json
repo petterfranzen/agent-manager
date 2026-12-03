@@ -1,0 +1,8 @@
+{
+  "name": "sandbox-impeccable",
+  "private": true,
+  "description": "The Impeccable CLI for the sandbox image, installed with npm ci from the lockfile beside it.",
+  "dependencies": {
+    "impeccable": "4.13.0"
+  }
+}
