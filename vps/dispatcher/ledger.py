@@ -17,6 +17,7 @@ TYPE_PREFIXES = {"qa", "review", "design", "research", "plan", "check", "sweep",
 # dearest allowed rate, so a per-agent guard over-counts rather than under-counts.
 PRICES = {
     "deepseek/deepseek-v4.1-flash": (0.05, 0.19),
+    "deepseek/deepseek-v4-pro": (0.74, 1.51),      # Relace, OpenRouter's /models on 3 Dec
     "z-ai/glm-5.3-flash": (0.15, 0.50),
     "minimax/minimax-m3": (0.30, 1.20),
     "anthropic/claude-haiku-5.5": (0.10, 0.50),

@@ -130,7 +130,7 @@ class TestHq(Base):
         self.assertEqual(board["capacityAsOf"], "2026-11-13T09:05:00Z")
         batou, tachi = self.agent(board, "Batou"), self.agent(board, "Tachikoma")
         self.assertEqual(batou["week"], {"runs": 31, "busyH": 12.5, "spendUsd": 3.4, "timeouts": 2})
-        self.assertEqual((batou["runsPerDay"], batou["budgetMonthlyUsd"], batou["model"]), (6, 4.0, "DeepSeek (default)"))
+        self.assertEqual((batou["runsPerDay"], batou["budgetMonthlyUsd"], batou["model"]), (6, 4.0, "deepseek-v4-pro"))
         self.assertEqual((tachi["runsPerDay"], tachi["budgetMonthlyUsd"]), (0, 10.0))     # 0 = no run cap
         self.assertIsNone(tachi["week"])
         self.assertIsNone(self.agent(board, "Ishikawa")["week"])        # the by-model table is ignored

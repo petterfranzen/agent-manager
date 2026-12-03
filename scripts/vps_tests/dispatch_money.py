@@ -255,15 +255,19 @@ class TestLimitsExample(unittest.TestCase):
     def test_the_runbook_example_parses_with_every_key_where_the_dispatcher_reads_it(self):
         data = self.runbook_limits()
         self.assertEqual(data["cash_multiplier"], 1.266)             # top level, not inside [timeout_sec]
+        self.assertEqual(data["daily_cap_usd"], 1.5)
+        self.assertNotIn("daily_cap_usd", data["timeout_sec"])
         self.assertNotIn("cash_multiplier", data["timeout_sec"])
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "limits.toml"
             p.write_text((ROOT / "docs" / "RUNBOOK.md").read_text(
                 encoding="utf-8").split("# /etc/section9/limits.toml", 1)[1].split("```", 1)[0].split("\n", 1)[1])
             self.assertEqual(dispatcher.limits.cash_multiplier(p), 1.266)
+            self.assertEqual(dispatcher.limits.daily_cap(p), 1.5)
             self.assertEqual(dispatcher.limits.spend_caps(p), {"Ishikawa": 8.0, "Tachikoma": 5.0})
             pins, allow = dispatcher.limits.models_of(p)
             self.assertIn("anthropic/claude-sonnet-5.5", allow)
+            self.assertIn("deepseek/deepseek-v4-pro", allow)
             self.assertEqual(pins, {})
 
     def test_the_allow_list_in_the_example_holds_no_xai_model(self):
@@ -409,6 +413,45 @@ class TestDayCap(Base):
         self.assertEqual((code, self.stub.hermes_calls), (0, []))
         self.assertEqual(self.stub.labels(n), {"agent:batou", "status:todo"})
         self.assertIn("day cap", out)
+
+
+class TestDailyCap(Base):
+    """Efficiency trial (3 Dec): no new run once OpenRouter's usage for the UTC day reaches the cap.
+    A code default ($1.50); the root-only `daily_cap_usd` tunes it. It waits, never blocks."""
+
+    def limits(self, body):
+        path = self.t / "limits.toml"
+        path.write_text(body)
+        return str(path)
+
+    def test_at_the_default_cap_nothing_starts_and_the_task_waits(self):
+        self.stub.daily = 1.50
+        n = self.stub.add(["agent:batou", "status:todo"], "Batou's task")
+        code, out = self.run_dispatch()
+        self.assertEqual((code, self.stub.hermes_calls), (0, []))
+        self.assertEqual(self.stub.labels(n), {"agent:batou", "status:todo"})      # not blocked
+        self.assertIn("daily cap", out)
+
+    def test_under_the_cap_the_task_runs(self):
+        self.stub.daily = 1.49
+        n = self.stub.add(["agent:batou", "status:todo"], "Batou's task")
+        code, _ = self.run_dispatch()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.stub.labels(n), {"agent:batou", "status:review"})
+
+    def test_the_root_file_sets_the_cap_and_zero_turns_it_off(self):
+        self.stub.daily = 3.0
+        n = self.stub.add(["agent:batou", "status:todo"], "Batou's task")
+        self.run_dispatch(limits=self.limits("daily_cap_usd = 2.5\n"))
+        self.assertEqual(self.stub.labels(n), {"agent:batou", "status:todo"})
+        self.run_dispatch(limits=self.limits("daily_cap_usd = 0\n"))
+        self.assertEqual(self.stub.labels(n), {"agent:batou", "status:review"})
+
+    def test_an_unreadable_daily_figure_holds_new_runs(self):
+        ok, why = dispatcher.openrouter.day_ok({}, 1.5)
+        self.assertFalse(ok)
+        self.assertIn("unreadable", why)
+        self.assertEqual(dispatcher.limits.daily_cap(self.t / "missing.toml"), 1.5)
 
 
 class TestCapacity(Base):

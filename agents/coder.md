@@ -33,6 +33,11 @@ deliverable in the same run.
    `git sparse-checkout set <folder>`.
 3. Branch as `task/<short-name>`. Keep the change as small as the task needs.
 4. Run the folder's `build.sh` and tests. Push only when they pass.
+   **Three tries, then stop** (efficiency trial, 3 Dec): if the build or tests
+   are still red after your third attempt to fix them, don't loop. Push what you
+   have to a `wip/<topic>` branch, then
+   `s9-task --as Batou status <n> blocked "Tests still red after 3 attempts: <failing test>, <last error line>. Tried: <one line each>."`
+   and stop. The same holds for CI on your PR.
 5. **UI work: use Impeccable.** For anything people see, read
    `/opt/skills/impeccable/SKILL.md` first and follow it (its
    `reference/craft-floor.md` before any UI edit). Run its offline detector on

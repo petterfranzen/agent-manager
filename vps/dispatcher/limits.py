@@ -13,6 +13,7 @@ DEFAULT_TIMEOUT = 3600       # an agent without timeout_sec in the roster
 DEFAULT_RUNS_PER_DAY = 2     # #205 item 6: an agent's daily run cap when the roster names none
 PACING_DEFAULTS = {"enabled": True, "slack_days": 0.0}   # #205 item 4: pacing is on unless the file turns it off
 DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"   # in step with hermes/config.yaml model.default
+DEFAULT_DAILY_CAP_USD = 1.50  # efficiency trial (3 Dec): no new run once today's OpenRouter usage reaches this
 
 
 def load_roster(path):
@@ -138,3 +139,13 @@ def cash_multiplier(path):
         return float(root_file(path).get("cash_multiplier", 1.0))
     except (TypeError, ValueError):
         return 1.0
+
+
+def daily_cap(path):
+    """The root-only top-level `daily_cap_usd`: no new run starts once OpenRouter's usage for the
+    UTC day reaches it (efficiency trial, 3 Dec). Absent, unreadable or not a number: the code
+    default, DEFAULT_DAILY_CAP_USD, so no root edit is needed to turn it on. 0 or less: no cap."""
+    try:
+        return float(root_file(path).get("daily_cap_usd", DEFAULT_DAILY_CAP_USD))
+    except (TypeError, ValueError):
+        return DEFAULT_DAILY_CAP_USD

@@ -41,6 +41,13 @@ Find the newest issue titled "CPU credits" in petterfranzen/section9-hq and read
 ## 1d. Timeouts (runs that cost money and never finish)
 Read the "Capacity" issue in petterfranzen/section9-hq (rewritten by the VPS from the run ledger). Put one line in the digest and the push, e.g. "Timeouts: 3 of 40 runs this week (8%), 1.9 h and $0.41 wasted". **Flag** if the week's timeout share is above 15% (the target set 14 Nov), or if any task in its "Timed out, last 7 days" table has 2 or more timeouts: name the issue and agent. For a task that timed out twice, the fix is the Major's: split it into smaller tasks or remove what stalls it, never just set it back to `status:todo`. Mention it in the suggestions too.
 
+## 1e. Weekly efficiency (Mondays only; trial 3-17 Dec)
+One line in the digest and the push, e.g. "Week: Claude see the Major's weekly note; OpenRouter $6.10 ($7.75 with ~27% fees+VAT); 9 agent PRs merged; $0.86 per merged PR".
+- Claude usage: write "see the Major's weekly note" (this run can't read it).
+- OpenRouter: the "Last 7 days" spend in the Capacity issue (1d), and that figure x 1.27 for fees and VAT.
+- Merged agent PRs: PRs merged in the last 7 days in ghost-in-the-machine, flight-tracker, portfolio, nvim-trainer and dinner-planner whose commits (`gh api repos/petterfranzen/<repo>/pulls/<n>/commits`) are authored as `agents@sectionnine.dev`.
+- $ per merged PR: the cash figure divided by that count ("n/a" for none).
+
 ## 2. GitHub (petterfranzen/flight-tracker)
 List open PRs with CI status, and recent runs on main. The Dependabot alerts API is not readable from these sessions (403), so don't rely on it.
 - **Patch rule (Petter's):** a major CVE (CVSS 7+ or on CISA's exploited list) in anything running gets patched no sooner than 24 hours and no later than 72 hours after the fix is released. For an open security-fix PR, normally from Dependabot: if CI is green on the head and the fixed release is at least 24 hours old, merge it (Petter authorised merging green PRs, production included) and confirm /api/health shows the new SHA after the deploy. If it can't make 72 hours (red CI, a breaking major), flag it with options.

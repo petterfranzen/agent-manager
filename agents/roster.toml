@@ -61,6 +61,7 @@ name = "Batou"
 role = "engineer"
 title = "Coder"
 brief = "agents/coder.md"
+model = "deepseek/deepseek-v4-pro"       # efficiency trial (3 Dec): small, fully-specified tasks; needs the root allow-list
 avatar = "agents/avatars/batou.png"
 budget_monthly_cents = 400
 # 40 min, down from 1 h: 16 runs in the week to 7 Nov hit the old ceiling and burned 16 h
@@ -73,6 +74,7 @@ name = "Ishikawa"
 role = "researcher"
 title = "Researcher"
 brief = "agents/researcher.md"
+model = "deepseek/deepseek-v4-pro"       # efficiency trial (3 Dec): small, fully-specified tasks; needs the root allow-list
 avatar = "agents/avatars/ishikawa.png"
 budget_monthly_cents = 800               # Petter 14 Nov: Saito merged in ($5 + $3)
 timeout_sec = 3600
@@ -91,6 +93,7 @@ name = "Togusa"
 role = "general"
 title = "QA and UI/UX reviewer"
 brief = "agents/backup-coordinator.md"
+model = "deepseek/deepseek-v4-pro"       # efficiency trial (3 Dec): small, fully-specified tasks; needs the root allow-list
 avatar = "agents/avatars/togusa.png"
 budget_monthly_cents = 300
 # 40 min for QA: 5 of the same 16 timed-out runs were his, mostly stuck on CI, not thinking.
