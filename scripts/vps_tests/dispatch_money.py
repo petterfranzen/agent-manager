@@ -535,8 +535,8 @@ class TestCapacity(Base):
         self.capacity()
         body = next(i["body"] for i in self.stub.issues.values() if i["title"] == "Capacity")
         self.assertIn("Key (OpenRouter `/key`), month to date: $5.00", body)   # the stub's usage_monthly
-        self.assertIn("ledger books $0.19 over 1 run(s) (1 priced)", body)
-        self.assertIn("$4.81 unattached to any run", body)
+        self.assertIn("ledger books $0.59 over 1 run(s) (1 priced)", body)
+        self.assertIn("$4.41 unattached to any run", body)
         self.assertNotIn("no cost figure", body)      # the $0 delta was priced from the run's tokens
 
     def test_a_corrupt_ledger_line_is_skipped_not_fatal(self):
@@ -559,7 +559,7 @@ class TestRunCost(unittest.TestCase):
     def test_a_zero_key_delta_is_priced_from_the_run_tokens(self):
         row = {"model": "deepseek/deepseek-v4.1-flash", "cost_usd": 0.0,
                "tokens": {"prompt_tokens": 1000, "completion_tokens": 1000}}
-        self.assertAlmostEqual(dispatcher.ledger.run_cost(row), (1000 * 0.05 + 1000 * 0.19) / 1_000_000.0)
+        self.assertAlmostEqual(dispatcher.ledger.run_cost(row), (1000 * 0.13 + 1000 * 0.59) / 1_000_000.0)
 
     def test_a_measured_delta_still_wins_over_the_tokens(self):
         self.assertEqual(dispatcher.ledger.run_cost({"model": "deepseek/deepseek-v4.1-flash", "cost_usd": 0.25,
