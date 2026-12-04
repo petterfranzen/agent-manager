@@ -53,8 +53,8 @@ provider_routing:
     # the turn fails over to the next model in fallback_providers (GLM), not to an
     # unvetted DeepSeek host.
     # Efficiency trial (3 Dec): Batou, Ishikawa and Togusa run on V4-Pro. OpenRouter's ZDR
-    # endpoint list on 3 Dec holds Relace (fp4, $0.74/$1.51 per M) and DeepInfra (fp8, $1.30/$2.60)
-    # for this id; both already serve our other models. A hard `only`, as for Flash: if both are
+    # endpoint list holds Relace (fp4, $0.89/$1.51 per M on 4 Dec) and DeepInfra (fp8, $1.30/$2.60;
+    # its priority tier $1.95/$3.90) for this id; both already serve our other models. A hard `only`, as for Flash: if both are
     # down, the turn falls to fallback_providers (DeepSeek V4.1 Flash first), never to a non-ZDR host.
     "deepseek/deepseek-v4-pro":
       data_collection: "deny"

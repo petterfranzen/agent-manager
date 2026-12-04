@@ -453,6 +453,16 @@ class TestDailyCap(Base):
         self.assertIn("unreadable", why)
         self.assertEqual(dispatcher.limits.daily_cap(self.t / "missing.toml"), 1.5)
 
+    def test_nan_or_inf_is_unreadable_not_a_pass(self):
+        for bad in (float("nan"), float("inf"), "nan"):
+            with self.subTest(usage=bad):
+                ok, why = dispatcher.openrouter.day_ok({"usage_daily": bad}, 1.5)
+                self.assertFalse(ok)
+                self.assertIn("unreadable", why)
+        for text in ("daily_cap_usd = nan\n", "daily_cap_usd = inf\n"):
+            with self.subTest(cap=text):
+                self.assertEqual(dispatcher.limits.daily_cap(self.limits(text)), 1.5)
+
 
 class TestCapacity(Base):
     def capacity(self, limits=None):

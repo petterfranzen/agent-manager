@@ -1,6 +1,7 @@
 """OpenRouter's own figures for the key the agents use: the cap, what is left, and the pace line."""
 
 import calendar
+import math
 from decimal import Decimal
 
 from . import net
@@ -79,6 +80,8 @@ def day_ok(usage, cap):
     try:
         today = float(usage["usage_daily"])
     except (KeyError, TypeError, ValueError):
+        today = math.nan
+    if not math.isfinite(today):        # NaN or inf would slip past `>=`: treat as unreadable
         return False, "daily cap: today's OpenRouter usage is unreadable; holding new runs (fail closed)"
     if today >= cap:
         return False, (f"daily cap: OpenRouter usage today (UTC) is ${today:.2f}, at the ${cap:.2f} cap; "

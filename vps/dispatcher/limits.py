@@ -4,6 +4,7 @@ The limits file is outside the repo, so a commit cannot change it: run ceilings,
 preamble, the model allow-list, per-agent budgets, pacing, the lanes switch and the cash multiplier.
 """
 
+import math
 import tomllib
 from pathlib import Path
 
@@ -144,8 +145,10 @@ def cash_multiplier(path):
 def daily_cap(path):
     """The root-only top-level `daily_cap_usd`: no new run starts once OpenRouter's usage for the
     UTC day reaches it (efficiency trial, 3 Dec). Absent, unreadable or not a number: the code
-    default, DEFAULT_DAILY_CAP_USD, so no root edit is needed to turn it on. 0 or less: no cap."""
+    default, DEFAULT_DAILY_CAP_USD, so no root edit is needed to turn it on. NaN or inf (TOML allows
+    both) count as unreadable, so they cannot lift the cap. 0 or less: no cap."""
     try:
-        return float(root_file(path).get("daily_cap_usd", DEFAULT_DAILY_CAP_USD))
+        cap = float(root_file(path).get("daily_cap_usd", DEFAULT_DAILY_CAP_USD))
     except (TypeError, ValueError):
         return DEFAULT_DAILY_CAP_USD
+    return cap if math.isfinite(cap) else DEFAULT_DAILY_CAP_USD
