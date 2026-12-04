@@ -16,7 +16,12 @@ TYPE_PREFIXES = {"qa", "review", "design", "research", "plan", "check", "sweep",
 # whose measured cost the OpenRouter counter could not give; an unknown model is priced at the
 # dearest allowed rate, so a per-agent guard over-counts rather than under-counts.
 PRICES = {
-    "deepseek/deepseek-v4.1-flash": (0.05, 0.19),
+    # The dearest endpoint of the three hermes/config.yaml allows (CoreWeave; Relace 0.12/0.50, Open
+    # Inference not listed), OpenRouter's /endpoints on 4 Dec: over-count, never under.
+    "deepseek/deepseek-v4.1-flash": (0.13, 0.59),
+    # The dearest ZDR endpoint hermes/config.yaml allows (DeepInfra's priority tier; its standard
+    # tier is 1.30/2.60, Relace 0.89/1.51), OpenRouter's /endpoints on 4 Dec: over-count, never under.
+    "deepseek/deepseek-v4-pro": (1.95, 3.90),
     "z-ai/glm-5.3-flash": (0.15, 0.50),
     "minimax/minimax-m3": (0.30, 1.20),
     "anthropic/claude-haiku-5.5": (0.10, 0.50),

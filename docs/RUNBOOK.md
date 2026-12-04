@@ -154,6 +154,9 @@ cash_multiplier = 1.266  # top-level key, so it stays above every [table]. Optio
                          # credit fee + 20% UK VAT) = 1.266; with 25% Swedish VAT it would be 1.055 x 1.25
                          # = 1.319. Set, the Capacity and Spend issues show cash next to the usage figure;
                          # the cap and the fail-closed spend check still use usage as the key reports it.
+daily_cap_usd = 1.5      # top-level key. No new run starts once OpenRouter's usage for the UTC day reaches
+                         # this (usage, not cash; the code default is 1.50, 0 turns it off). The task waits
+                         # for 00:00 UTC; it is never blocked. Efficiency trial, 3 Dec.
 [timeout_sec]
 default = 3600      # a per-agent ceiling; agents/roster.toml can only lower it
 Tachikoma = 10800
@@ -163,7 +166,7 @@ Tachikoma = 10800
 # (a one-line rollback: set it back to the default). Leave the file out and every
 # agent runs the default.
 [models]
-allow = ["deepseek/deepseek-v4.1-flash", "anthropic/claude-sonnet-5.5", "moonshotai/kimi-k3.1-pro"]
+allow = ["deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4-pro", "anthropic/claude-sonnet-5.5", "moonshotai/kimi-k3.1-pro"]
 # Ishikawa = "deepseek/deepseek-v4.1-flash"     # roll Ishikawa back to the default
 
 # Per-agent monthly budget, USD, UTC month (#101). No entry: no guard.

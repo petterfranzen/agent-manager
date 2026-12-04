@@ -216,15 +216,21 @@ class Queue:
 
 
 def admit(ctx, todo):
-    """The runnable tasks in pick order, after the fail-closed spend check and the pacing rule.
-    Empty when nothing may run; the reason is logged, and a spend refusal blocks the first task."""
+    """The runnable tasks in pick order, after the fail-closed spend check, the daily cap and the
+    pacing rule. Empty when nothing may run; the reason is logged, and a spend refusal blocks the
+    first task (the daily cap only waits)."""
     # Priority before age: a stable sort, so oldest-first survives within each priority group.
     todo.sort(key=lambda t: tasks.priority_rank(t[0]))
-    ok, why = openrouter.spend_ok(ctx.a.openrouter, ctx.orkey)
+    k = openrouter.read_key(ctx.a.openrouter, ctx.orkey)      # one read for the cap and the daily cap
+    ok, why = openrouter.key_ok(k)
     if not ok:
         issue = todo[0][0]
         ctx.board.block(issue, why)
         ctx.log(f"#{issue['number']} blocked: spend")
+        return []
+    ok, why = openrouter.day_ok(k, limits.daily_cap(ctx.a.limits))
+    if not ok:                          # waits, never blocks: the task runs once the UTC day turns
+        ctx.log(why)
         return []
     kept = hold_low_priority(todo, ctx.a, ctx.orkey, ctx.log)
     if not kept:

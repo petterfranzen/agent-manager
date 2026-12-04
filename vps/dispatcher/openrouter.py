@@ -1,6 +1,7 @@
 """OpenRouter's own figures for the key the agents use: the cap, what is left, and the pace line."""
 
 import calendar
+import math
 from decimal import Decimal
 
 from . import net
@@ -44,10 +45,19 @@ def key_left(k):
     return Decimal(str(k["limit"])) - Decimal(str(k.get("usage", 0)))
 
 
+def read_key(openrouter, key):
+    """The /key reply's `data`, or None when the reply has none."""
+    reply = net.http("GET", openrouter.rstrip("/") + "/key", key, timeout=20)
+    return reply.get("data") if isinstance(reply, dict) else None
+
+
 def spend_ok(openrouter, key):
     """Fails closed: no cap, or a reply that cannot be read, means no run."""
-    reply = net.http("GET", openrouter.rstrip("/") + "/key", key, timeout=20)
-    k = reply.get("data") if isinstance(reply, dict) else None
+    return key_ok(read_key(openrouter, key))
+
+
+def key_ok(k):
+    """(ok, why) for a /key `data` reply against the cap and the reserve."""
     problem = key_problem(k)
     if problem:
         return False, problem
@@ -58,6 +68,24 @@ def spend_ok(openrouter, key):
     if left <= RESERVE:
         return False, (f"OpenRouter cap reached: ${left:.2f} left of ${k['limit']} (reserve ${RESERVE}). "
                        f"Raise the cap or wait for the reset, then set `status:todo` again.")
+    return True, ""
+
+
+def day_ok(usage, cap):
+    """(ok, why) for the daily cap: `usage` is a /key `data` reply, `cap` USD (0 or less: no cap).
+    Fails closed: a missing or unreadable `usage_daily` holds the run. It never blocks an issue;
+    the task waits for the next UTC day (or a raised cap)."""
+    if cap <= 0:
+        return True, ""
+    try:
+        today = float(usage["usage_daily"])
+    except (KeyError, TypeError, ValueError):
+        today = math.nan
+    if not math.isfinite(today):        # NaN or inf would slip past `>=`: treat as unreadable
+        return False, "daily cap: today's OpenRouter usage is unreadable; holding new runs (fail closed)"
+    if today >= cap:
+        return False, (f"daily cap: OpenRouter usage today (UTC) is ${today:.2f}, at the ${cap:.2f} cap; "
+                       f"no new run until 00:00 UTC")
     return True, ""
 
 
