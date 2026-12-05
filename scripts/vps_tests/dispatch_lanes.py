@@ -557,6 +557,7 @@ class TestRosterTimeouts(unittest.TestCase):
         self.assertEqual(timeouts["Tachikoma"], 10800)
 
     def test_every_agent_carries_its_daily_run_cap(self):
-        # Tachikoma 0 = no cap: the nightly build is never gated (#218).
+        # 0 = no cap. Tachikoma: the nightly build is never gated (#218).
+        # Batou and Togusa: the efficiency trial's $1.50/day key cap governs (5 Dec).
         caps = {a["name"]: a.get("runs_per_day") for a in self.roster()["agents"]}
-        self.assertEqual(caps, {"Tachikoma": 0, "Batou": 6, "Ishikawa": 4, "Togusa": 8})
+        self.assertEqual(caps, {"Tachikoma": 0, "Batou": 0, "Ishikawa": 4, "Togusa": 0})

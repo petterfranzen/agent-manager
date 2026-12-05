@@ -67,7 +67,7 @@ budget_monthly_cents = 400
 # 40 min, down from 1 h: 16 runs in the week to 7 Nov hit the old ceiling and burned 16 h
 # with no output, 11 of them his. A task that genuinely needs longer should say so.
 timeout_sec = 2400
-runs_per_day = 6                         # #205 item 6: the busiest agent, ~73% of busy hours with Togusa
+runs_per_day = 0                         # efficiency trial (5 Dec): no run cap; the $1.50/day key cap (daily_cap_usd) governs. Was 6 (#205 item 6)
 
 [[agents]]
 name = "Ishikawa"
@@ -98,7 +98,7 @@ avatar = "agents/avatars/togusa.png"
 budget_monthly_cents = 300
 # 40 min for QA: 5 of the same 16 timed-out runs were his, mostly stuck on CI, not thinking.
 timeout_sec = 2400
-runs_per_day = 8                         # #205 item 6, raised 12 Nov: QA is the bottleneck under the pull model
+runs_per_day = 0                         # efficiency trial (5 Dec): no run cap; the $1.50/day key cap governs. Was 8 (#205 item 6, raised 12 Nov)
 
 # GitHub can't wake Paperclip (it sits behind Cloudflare Access), so Togusa
 # sweeps for ready agent PRs twice a day: after the nightly build, before the
