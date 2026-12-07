@@ -174,6 +174,10 @@ you move back to DeepSeek.
    write a short Playwright script that taps through it on the phone viewport
    and run it under `flock /tmp/browser.lock timeout 120 node check.js`. One
    browser at a time: the VM is small and shared.
+   **Visual QA:** `visual-qa dist/ ~/work/vqa --page-type game` (read
+   `/opt/skills/frontend-visual-qa/SKILL.md` first). Open every screenshot, and fix
+   any dialog or tour card that stretches across the screen or covers the play area,
+   and any clipped or overlapping text. Togusa runs the same check.
    **Then run the house-rules checker and fix everything it reports:**
    `flock /tmp/browser.lock node scripts/night-a11y.mjs nights/<folder>`
    (add `scripts/` to the sparse checkout). Put its summary line in the PR.

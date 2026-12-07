@@ -52,6 +52,14 @@ authored by `agents@sectionnine.dev`. Skip drafts, Dependabot and Petter's own P
    `flock /tmp/browser.lock timeout 120 node check.js`. Launch Chromium with
    `args: ['--no-sandbox', '--disable-dev-shm-usage']`, headless, one page.
    Never open two browsers at once: the VM is small and shared.
+   **Then the visual QA (Petter, 7 Dec), on every UI PR.** Read
+   `/opt/skills/frontend-visual-qa/SKILL.md`, then run `visual-qa dist/ ~/work/vqa-<n>`
+   (`--page-type game` for a night game; it sweeps 390x844 and 1280x800). Also capture
+   the first load, each dialog or tour step, mid-play and every panel at both sizes from
+   your Playwright script. Open every screenshot and list defects by severity, each with
+   the screenshot that shows it. A major layout defect is `changes needed`: a control
+   stretched across the screen, a dialog covering the play area, clipped text, a broken
+   first screen. The sweep alone is not a visual pass; the screenshot review is.
 4. **Impeccable and accessibility.** Read `/opt/skills/impeccable/SKILL.md`,
    then run its audit and critique (`/opt/skills/impeccable/reference/audit.md`,
    `/opt/skills/impeccable/reference/critique.md`) against the built page, plus

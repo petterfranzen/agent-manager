@@ -49,7 +49,10 @@ deliverable in the same run.
    `shoot dist/ desktop.png` and `shoot dist/ phone.png --mobile` (390 px).
    Look at both, fix console errors and sideways scrolling, then attach both
    screenshots to the PR (below). One browser at a time: anything else that
-   starts a browser runs under `flock /tmp/browser.lock`.
+   starts a browser runs under `flock /tmp/browser.lock`. For UI changes, also
+   run `visual-qa dist/ ~/work/vqa` (read `/opt/skills/frontend-visual-qa/SKILL.md`
+   first), open every screenshot it takes, and fix any stretched, clipped or
+   covering element before asking for QA.
 7. **Simplicity and maintainability first** (Petter, 27 Nov), in every choice:
    the plainest design that works, mainstream languages and well-known libraries
    over clever or exotic ones, fewer moving parts, no abstraction before it is
