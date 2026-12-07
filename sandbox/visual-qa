@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# visual-qa <url-or-folder> <out-dir> [--page-type game|app|...] [audit flags]
+#
+# The frontend-visual-qa layout sweep (/opt/skills/frontend-visual-qa, read its
+# SKILL.md first) at 390x844 and 1280x800 unless you pass --viewport. A folder is
+# served on a free local port while the sweep runs. <out-dir> must be new or
+# empty; it gets frontend-visual-qa-report.json and one screenshot per viewport.
+# The sweep is only half the check: open every screenshot and review it.
+# Takes the same browser lock as shoot (one browser at a time on this VM).
+set -euo pipefail
+
+case "${1:-}" in -h|--help|"") sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+[ $# -ge 2 ] || { echo "visual-qa: need <url-or-folder> <out-dir>" >&2; exit 2; }
+target=$1 out=$2; shift 2
+
+export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright NODE_PATH=/usr/local/lib/node_modules
+export CHROME_PATH=/usr/local/bin/chromium-headless-shell
+
+if [ -d "$target" ]; then
+  [ -f "$target/index.html" ] || { echo "visual-qa: no index.html in $target" >&2; exit 2; }
+  port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  python3 -m http.server "$port" --bind 127.0.0.1 --directory "$target" >/dev/null 2>&1 &
+  server=$!
+  trap 'kill "$server" 2>/dev/null || true' EXIT
+  for _ in $(seq 1 50); do curl -fsS -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.1; done
+  target="http://127.0.0.1:$port/"
+fi
+
+views=()
+case " $* " in *" --viewport "*) ;; *) views=(--viewport 390x844 --viewport 1280x800) ;; esac
+
+exec 9>/tmp/browser.lock
+if ! flock -n 9; then
+  echo "visual-qa: another browser is running; waiting for it (up to 5 min)" >&2
+  flock -w 300 9 || { echo "visual-qa: still busy after 5 min; try again later" >&2; exit 75; }
+fi
+# Not exec: the trap above stops the local server afterwards.
+timeout -k 5 180 nice -n 10 node /opt/skills/frontend-visual-qa/scripts/visual_layout_audit.mjs \
+  --url "$target" --out "$out" "${views[@]}" "$@"

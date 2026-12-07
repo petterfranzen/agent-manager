@@ -1,7 +1,7 @@
 # Where agent commands run (Hermes connects over SSH). Holds git, gh, gitleaks,
 # mise for per-project toolchains, Node with Playwright and a headless Chromium
-# (`shoot`), the Impeccable CLI, and the pinned Ponytail and Impeccable skills
-# under /opt/skills.
+# (`shoot`), the Impeccable CLI, and the pinned Ponytail, Impeccable and
+# frontend-visual-qa skills under /opt/skills (`visual-qa` runs the last).
 # No model keys ever live here.
 # Everything is pinned; bump versions only once a release is 24 h old.
 FROM ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944
@@ -28,6 +28,9 @@ ARG PONYTAIL_COMMIT=7801d061243d7b753bad0e0b3c057cd250b11755
 ARG IMPECCABLE_VERSION=4.13.0
 ARG IMPECCABLE_TAG=skill-v4.13.0
 ARG IMPECCABLE_COMMIT=ffa209d130a8f7dd46f63b461d26c7d3f0a32911
+# frontend-visual-qa (daymade/claude-code-skills, MIT): the same commit as the copy in
+# .claude/skills/frontend-visual-qa (its VENDORED.md has the review). Re-review before a bump.
+ARG FVQA_COMMIT=2a10ed03cc923d7a1fb1249fdc2ffbedb6b1092b
 
 # The snapshot is served over HTTPS, so the CA bundle comes first, from the release
 # pocket (fixed since release; apt checks it against the archive's signing key). Then
@@ -121,6 +124,23 @@ RUN set -eu; (cd /opt/impeccable && npm ci --omit=dev --ignore-scripts --no-fund
  && printf '%s\n' "IMPECCABLE_NO_TELEMETRY=1" "IMPECCABLE_NO_UPDATE_CHECK=1" \
       "IMPECCABLE_BROWSER=/usr/local/bin/chromium-headless-shell" \
       "IMPECCABLE_SKILL_DIR=/opt/skills/impeccable" >> /etc/environment
+
+# frontend-visual-qa (MIT), for visual QA of every UI change (Petter, 7 Dec): only
+# SKILL.md, scripts/ and references/, read-only, at the pinned commit. Its scripts import
+# Playwright from next to themselves, so node_modules links to the sandbox's install.
+# `visual-qa` runs its layout sweep under the browser lock.
+RUN set -eu; git init -q /tmp/fvqa \
+ && git -C /tmp/fvqa fetch -q --depth 1 https://github.com/daymade/claude-code-skills "${FVQA_COMMIT}" \
+ && git -C /tmp/fvqa checkout -q FETCH_HEAD \
+ && [ "$(git -C /tmp/fvqa rev-parse HEAD)" = "${FVQA_COMMIT}" ] \
+ && mkdir -p /opt/skills/frontend-visual-qa \
+ && cp -r /tmp/fvqa/frontend-visual-qa/SKILL.md /tmp/fvqa/frontend-visual-qa/scripts \
+      /tmp/fvqa/frontend-visual-qa/references /opt/skills/frontend-visual-qa/ \
+ && cp /tmp/fvqa/LICENSE /opt/skills/frontend-visual-qa/ \
+ && echo "frontend-visual-qa ${FVQA_COMMIT}" > /opt/skills/frontend-visual-qa/VERSION \
+ && ln -s /opt/playwright/node_modules /opt/skills/frontend-visual-qa/node_modules \
+ && rm -rf /tmp/fvqa
+COPY --chmod=0755 visual-qa /usr/local/bin/visual-qa
 
 # Non-root agent user, no sudo. Key-only SSH, no root login, no forwarding.
 RUN useradd -m -u 10001 -s /bin/bash agent \

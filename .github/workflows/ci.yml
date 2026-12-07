@@ -251,6 +251,11 @@ jobs:
           echo "$out" | grep -q 'console.error: ci-boom'
           s 'test -s /tmp/page/desktop.png && test -s /tmp/page/phone.png'
           [ "$(s 'python3 -c "import struct,sys; print(struct.unpack(\">I\", open(sys.argv[1],\"rb\").read()[16:20])[0])" /tmp/page/phone.png')" = 390 ]
+          # frontend-visual-qa: read-only under /opt/skills, and `visual-qa` sweeps a folder at
+          # both default sizes (report plus one screenshot each, phone 390 px wide).
+          s '! test -w /opt/skills/frontend-visual-qa/SKILL.md && ! test -w /opt/skills/frontend-visual-qa/scripts && test "$(stat -c %U /opt/skills/frontend-visual-qa)" = root'
+          s 'visual-qa /tmp/page /tmp/vqa --page-type app >/dev/null; test -s /tmp/vqa/frontend-visual-qa-report.json && ls /tmp/vqa/*.png | wc -l' | grep -qx 2
+          s 'ls /tmp/vqa/*390x844*.png && ls /tmp/vqa/*1280x800*.png'
           # No browser left behind (the kernel's process name is cut to 15 characters).
           [ -z "$(s 'pgrep -x chrome-headless || true')" ]
           # No root login, no password login.

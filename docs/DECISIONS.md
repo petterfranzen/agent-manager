@@ -169,6 +169,7 @@ public).
 | 2026-12-06 | Petter's server to-dos are reminded only when his desktop is online (checked every 2 h by Remote Control presence), at most once a day per item. | Petter, 6 Dec. |
 | 2026-12-07 | Night names are checked for unfortunate meanings in English and Swedish before merge; a merged night that needs a rename moves to a new folder and the old one is removed. | Petter, 7 Dec, renaming the 7 Dec night to Switchyard. |
 | 2026-12-07 | Every UI change gets visual QA with the vendored `frontend-visual-qa` skill (`.claude/skills/frontend-visual-qa/`, pinned to a reviewed commit): the reviewer opens every screenshot at 390x844 and 1280x800 and judges layout, not only function. A major layout defect is `QA: changes needed`. Flight-tracker gets a one-off review with it. | Petter, 7 Dec: "use frontend-visual-qa for future work, if it is successful at catching issues, roll it out across all work and review flight-tracker as well." A blind pilot caught the Switchyard stretched tour card that QA had passed. |
+| 2026-12-07 | The VPS agents get `frontend-visual-qa` too: the sandbox image holds the same pinned commit under `/opt/skills/frontend-visual-qa` with a `visual-qa` wrapper (both sizes, browser lock). Togusa runs it on every UI PR; Batou and Tachikoma self-check with it. | Petter, 7 Dec: "give the skill to section9 agents as well". |
 
 ## Open
 - Apply the roster on the VM and switch Saito to the Hermes gateway.
