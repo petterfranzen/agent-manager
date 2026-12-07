@@ -72,6 +72,22 @@ one-line hint, undo and restart, steady graphics, reduced motion) still apply.
   retry, never a game-over wall.
 - **Responsive to touch.** Every input gets an immediate, visible reply, and
   the world remembers what you did.
+- **Plain English** (Petter, 7 Dec). Short sentences in everyday words, as a
+  native speaker would say them. Introduce every game term in plain words the
+  first time it appears, before any sentence relies on it, and keep one name
+  per thing. Before the PR, read every on-screen string, tour step and help
+  entry as a first-time player would, and rewrite anything that assumes
+  knowledge the game hasn't given yet.
+- **Choices that matter** (Petter, 7 Dec). No single unit, tower or card can
+  carry the game alone: show in the simulator that each one-type strategy
+  loses early, and put the numbers in the PR. Upgrades change *how* a piece
+  plays (a new effect, range shape or target), not only its numbers. Keep the
+  pace up: something happens in the first minute, and a good player is tested
+  within five.
+- **A finished look** (Petter, 7 Dec). Draw the pieces the player chooses
+  between with care: distinct shapes, animation when they act, clear feedback
+  when they hit. Grey rectangles and placeholder shapes read as a first
+  programming project.
 - **Depth over breadth.** One world, built out with care: animation, small
   details, calm and steady graphics.
 - **No audio** (Petter, 23 Nov). No sound, no `AudioContext`, no `<audio>`,

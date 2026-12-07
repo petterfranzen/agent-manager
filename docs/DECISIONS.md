@@ -164,6 +164,7 @@ public).
 | 2026-12-05 | Batou and Togusa have no `runs_per_day` cap during the efficiency trial (was 6 and 8); the $1.50/day key cap is the one daily limit. Ishikawa stays at 4. | The Major. On 4 Dec Batou used his 6 runs by 04:33 UTC and the queue (10 tasks) sat idle for 19 h, which defeats "around the clock". |
 | 2026-12-03 | Petter, 3 Dec: agents on DeepSeek V4-Pro even without a ZDR route (exception to the ZDR rule); prefer ZDR providers where available. Not needed today: OpenRouter's ZDR list holds V4-Pro on Relace and DeepInfra, so `hermes/config.yaml` pins it to those two only (`data_collection: deny`). If both drop off the ZDR list, widening the route is allowed by this line. | Petter: the current model isn't good enough for the agents' work. |
 | 2026-12-03 | A full-out Claude run every night, 01:00-05:00 CET. | Petter, 3 Dec. |
+| 2026-12-07 | Nightly games meet a new bar: plain English, with every term introduced before it is used; no single unit able to carry the game, proven with the simulator; upgrades that change how a piece plays; a faster pace; and pieces drawn with care. In Tachikoma's brief ("What makes a good night"), as blockers in Togusa's night QA, and as ghost-in-the-machine LOG.md's 7 Dec wish. | Petter on Hump Yard: "Too slow and too easy, a single tower can win many levels alone. The language is very awkward ... akin to something you'd make in your first programming project using pygame." |
 
 ## Open
 - Apply the roster on the VM and switch Saito to the Hermes gateway.

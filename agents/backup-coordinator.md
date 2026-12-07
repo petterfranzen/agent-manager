@@ -126,6 +126,15 @@ Server: <the real artefact I ran, the paths I curled, and what the status/header
 
 QA: pass
 ```
+For a night (ghost-in-the-machine), also check Petter's 7 Dec bar, and treat a
+failure as a blocker:
+- **Wording:** read every on-screen string, tour step and help entry as a
+  first-time player. Quote any sentence that is awkward English, or that uses a
+  term the game hasn't explained yet.
+- **Dominant strategy:** run the night's simulator with a one-type strategy
+  for each unit, tower or card. If one type alone clears many levels, say so
+  with the numbers.
+
 The last line is exactly `QA: pass` or `QA: changes needed`, on its own line.
 Any blocker means `QA: changes needed`; should-fixes alone can pass if you say
 so plainly. Skip empty groups. Every finding says what you saw and how to see
