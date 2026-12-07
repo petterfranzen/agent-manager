@@ -164,6 +164,10 @@ public).
 | 2026-12-05 | Batou and Togusa have no `runs_per_day` cap during the efficiency trial (was 6 and 8); the $1.50/day key cap is the one daily limit. Ishikawa stays at 4. | The Major. On 4 Dec Batou used his 6 runs by 04:33 UTC and the queue (10 tasks) sat idle for 19 h, which defeats "around the clock". |
 | 2026-12-03 | Petter, 3 Dec: agents on DeepSeek V4-Pro even without a ZDR route (exception to the ZDR rule); prefer ZDR providers where available. Not needed today: OpenRouter's ZDR list holds V4-Pro on Relace and DeepInfra, so `hermes/config.yaml` pins it to those two only (`data_collection: deny`). If both drop off the ZDR list, widening the route is allowed by this line. | Petter: the current model isn't good enough for the agents' work. |
 | 2026-12-03 | A full-out Claude run every night, 01:00-05:00 CET. | Petter, 3 Dec. |
+| 2026-12-06 | Sunhouse becomes an ongoing project (one iteration a day, Claude Opus builds, independent feel-and-originality QA). It must have its own look and gameplay: no Slay the Spire duel or node map, no lanes in the style of Plants vs Zombies. Iteration 2 takes mechanics researched from Against the Storm, keeping the garden theme and deck-building. | Petter, 6 Dec, on the iteration 1 and lanes drafts. |
+| 2026-12-06 | flight-tracker keeps adsbdb for route data despite its licence clause; a backup route source (VRS standing data) is built and compared against it. | Petter, 6 Dec: "acceptable risk, worth building the backup and comparing anyways." |
+| 2026-12-06 | Petter's server to-dos are reminded only when his desktop is online (checked every 2 h by Remote Control presence), at most once a day per item. | Petter, 6 Dec. |
+| 2026-12-07 | Night names are checked for unfortunate meanings in English and Swedish before merge; a merged night that needs a rename moves to a new folder and the old one is removed. | Petter, 7 Dec, renaming the 7 Dec night to Switchyard. |
 
 ## Open
 - Apply the roster on the VM and switch Saito to the Hermes gateway.
