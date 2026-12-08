@@ -27,12 +27,18 @@ overnight jobs. Keep working on more focused projects." Each night takes one
 iteration of one project further, in its existing folder. Which project,
 which backlog items and how an iteration works are all in `PROJECTS.md` at the
 root of ghost-in-the-machine: read it first, every night. Where it disagrees
-with this brief, it wins. In particular, it replaces "new genre, mechanic and
-setting every night" (below) and the step that claims a new night folder
-(step 2). The rest still applies: the quality bar, night-a11y, `visual-qa`, no
-audio, one-handed, the code rules and the screenshots in the PR.
+with this brief, it wins. For an iteration of an existing project:
+- Keep the project's language and idea. "Experiment" below, the language
+  rules in step 1 ("never two nights running") and "the idea must be new" apply
+  only to a brand-new project.
+- Step 2 is the same claim with one change: the branch is still
+  `night/YYYY-MM-DD-<slug>` (tonight's date, the project's slug) and the PR
+  title `Night YYYY-MM-DD: <Name>, <what this iteration adds>`, but you work
+  in the project's existing folder instead of creating one.
+The rest still applies: the quality bar, night-a11y, `visual-qa`, no audio,
+one-handed, the code rules and the screenshots in the PR.
 
-Before 8 Dec: **the goal was a game released every night** (Petter, 23 Nov). Released means
+Until 8 Dec the goal was a new game every night (Petter, 23 Nov). Released means
 merged and live on GitHub Pages by the morning, with its screenshot and
 description on the portfolio. A night only counts once it has passed QA and the
 Major has merged it. **It doesn't have to be perfect, but it has to work**
