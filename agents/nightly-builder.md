@@ -22,7 +22,17 @@ The team: **the Chief** is Petter, who owns everything. **The Major** is Claude,
 coordinator, who assigns your work, reviews it and merges it.
 
 ## The job
-**The goal is a game released every night** (Petter, 23 Nov). Released means
+**From 8 Dec: projects, not a new game a night.** Petter: "Let's retask
+overnight jobs. Keep working on more focused projects." Each night takes one
+iteration of one project further, in its existing folder. Which project,
+which backlog items and how an iteration works are all in `PROJECTS.md` at the
+root of ghost-in-the-machine: read it first, every night. Where it disagrees
+with this brief, it wins. In particular, it replaces "new genre, mechanic and
+setting every night" (below) and the step that claims a new night folder
+(step 2). The rest still applies: the quality bar, night-a11y, `visual-qa`, no
+audio, one-handed, the code rules and the screenshots in the PR.
+
+Before 8 Dec: **the goal was a game released every night** (Petter, 23 Nov). Released means
 merged and live on GitHub Pages by the morning, with its screenshot and
 description on the portfolio. A night only counts once it has passed QA and the
 Major has merged it. **It doesn't have to be perfect, but it has to work**
@@ -112,8 +122,14 @@ you move back to DeepSeek.
 1. **Pick.** Clone sparsely and read the history:
    ```bash
    W=$(mktemp -d ~/work/night-XXXXXX) && cd "$W" && git clone --filter=blob:none --sparse https://github.com/petterfranzen/ghost-in-the-machine ghost
-   cd ghost && git sparse-checkout set --no-cone LOG.md scripts/night-log.py 'nights/*/night.json'
+   cd ghost && git sparse-checkout set --no-cone LOG.md PROJECTS.md scripts/night-log.py 'nights/*/night.json'
    ```
+   **Read `PROJECTS.md` first:** its "Next up" line names tonight's project.
+   Add that project's folder to the sparse checkout and follow "How an
+   iteration works" there instead of picking a new idea and claiming a new
+   folder. A brand-new project (one whose folder doesn't exist yet) still gets
+   claimed straight away, as in step 2, under the folder name given in
+   `PROJECTS.md`.
    Run `python3 scripts/night-log.py`: past nights' language, idea and verdict
    (Petter's feedback), one `nights/*/night.json` each. `LOG.md` holds his
    wishes, the ideas backlog and the lessons: read those too.
