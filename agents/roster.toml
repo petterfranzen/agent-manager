@@ -50,7 +50,7 @@ runs_per_day = 0                         # #218: the nightly build is never gate
 
 [agents.routine]
 title = "Nightly build"
-description = "Build tonight's app, following your brief."
+description = "Tonight's project iteration: read PROJECTS.md in ghost-in-the-machine (its Next up line) and follow your brief."
 cron = "0 1 * * *"
 timezone = "Europe/Stockholm"
 active = true
