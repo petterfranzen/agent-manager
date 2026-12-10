@@ -53,7 +53,7 @@ title = "Nightly build"
 description = "Tonight's project iteration: read PROJECTS.md in ghost-in-the-machine (its Next up line) and follow your brief."
 cron = "0 1 * * *"
 timezone = "Europe/Stockholm"
-active = true
+active = false                    # Petter, 10 Dec: "Stop the overnight games task"
 priority = "high"   # Petter, 6 Nov: one build a night must happen every night, so it jumps the queue
 
 [[agents]]
