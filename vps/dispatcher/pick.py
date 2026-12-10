@@ -3,6 +3,7 @@
 import datetime as dt
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import board as tasks
 from . import cpu, lanes, ledger, limits, net, openrouter
@@ -251,6 +252,17 @@ def claim(ctx, task, lane):
     return fresh
 
 
+def quiet(company, now):
+    """True inside the roster's `[company.quiet_hours]` window ("23-07" wraps past midnight), when no
+    new run may start (Petter, 10 Dec: "Don't run any tasks overnight"). No window: never quiet."""
+    q = company.get("quiet_hours")
+    if not q:
+        return False
+    start, end = (int(x) for x in q["hours"].split("-"))
+    hour = now.astimezone(ZoneInfo(q.get("timezone", "Europe/Stockholm"))).hour
+    return (hour >= start or hour < end) if start > end else start <= hour < end
+
+
 def choose_and_claim(ctx, agents, caps, lane=0):
     """Sweep, pick one issue and claim it. Runs under the pick lock (run_one), so two lanes never
     claim the same issue and never sweep at the same time; the lock is released before the run.
@@ -264,6 +276,9 @@ def choose_and_claim(ctx, agents, caps, lane=0):
     Returns None, or the claim: the issue, its agent, the run's timeout, how many tasks were on
     offer (`queue_before`) and how many low-priority ones pacing held (`held`)."""
     recover_stale(ctx.board, agents, caps, ctx.log)
+    if quiet(limits.load_roster(ctx.a.roster)[1].get("company", {}), utc_now()):
+        ctx.log("quiet hours: no new runs")
+        return None
     queue = Queue(ctx, agents, Beside(ctx, agents, lane))
     for issue in ctx.board.todo():
         queue.offer(issue)

@@ -27,6 +27,12 @@ budget_monthly_cents = 1900
 # by `vps/dispatch.py spend` and shown in the "Spend" issue in section9-hq.
 unpriced_usage = "allow"
 
+# No new runs start in this window; a run already going finishes (Petter, 10 Dec:
+# "Don't run any tasks overnight"). "23-07" wraps past midnight.
+[company.quiet_hours]
+hours = "23-07"
+timezone = "Europe/Stockholm"
+
 # Hermes gateway adapter settings shared by every agent. The gateway key is
 # not here: the script reads API_SERVER_KEY from /etc/agent-manager/hermes.env.
 [defaults]
