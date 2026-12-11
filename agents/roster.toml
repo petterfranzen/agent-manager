@@ -27,6 +27,12 @@ budget_monthly_cents = 1900
 # by `vps/dispatch.py spend` and shown in the "Spend" issue in section9-hq.
 unpriced_usage = "allow"
 
+# No new runs start in this window; a run already going finishes (Petter, 10 Dec:
+# "Don't run any tasks overnight"). "23-07" wraps past midnight.
+[company.quiet_hours]
+hours = "23-07"
+timezone = "Europe/Stockholm"
+
 # Hermes gateway adapter settings shared by every agent. The gateway key is
 # not here: the script reads API_SERVER_KEY from /etc/agent-manager/hermes.env.
 [defaults]
@@ -53,7 +59,7 @@ title = "Nightly build"
 description = "Tonight's project iteration: read PROJECTS.md in ghost-in-the-machine (its Next up line) and follow your brief."
 cron = "0 1 * * *"
 timezone = "Europe/Stockholm"
-active = true
+active = false                    # Petter, 10 Dec: "Stop the overnight games task"
 priority = "high"   # Petter, 6 Nov: one build a night must happen every night, so it jumps the queue
 
 [[agents]]
@@ -67,7 +73,7 @@ budget_monthly_cents = 400
 # 40 min, down from 1 h: 16 runs in the week to 7 Nov hit the old ceiling and burned 16 h
 # with no output, 11 of them his. A task that genuinely needs longer should say so.
 timeout_sec = 2400
-runs_per_day = 0                         # efficiency trial (5 Dec): no run cap; the $1.50/day key cap (daily_cap_usd) governs. Was 6 (#205 item 6)
+runs_per_day = 1                         # Petter 9 Dec: less overnight work, stay under the $1.50/day key cap. Was 0 (no cap)
 
 [[agents]]
 name = "Ishikawa"
@@ -78,7 +84,7 @@ model = "deepseek/deepseek-v4-pro"       # efficiency trial (3 Dec): small, full
 avatar = "agents/avatars/ishikawa.png"
 budget_monthly_cents = 800               # Petter 14 Nov: Saito merged in ($5 + $3)
 timeout_sec = 3600
-runs_per_day = 4                         # Petter 14 Nov: Saito merged in (2 + 2); was #205 item 6
+runs_per_day = 1                         # Petter 9 Dec: less overnight work. Was 4 (14 Nov)
 
 # Saito's morning ops report, moved here when he merged into Ishikawa (Petter, 14 Nov).
 [agents.routine]
@@ -98,7 +104,7 @@ avatar = "agents/avatars/togusa.png"
 budget_monthly_cents = 300
 # 40 min for QA: 5 of the same 16 timed-out runs were his, mostly stuck on CI, not thinking.
 timeout_sec = 2400
-runs_per_day = 0                         # efficiency trial (5 Dec): no run cap; the $1.50/day key cap governs. Was 8 (#205 item 6, raised 12 Nov)
+runs_per_day = 1                         # Petter 9 Dec: less overnight work. Was 0 (no cap)
 
 # GitHub can't wake Paperclip (it sits behind Cloudflare Access), so Togusa
 # sweeps for ready agent PRs twice a day: after the nightly build, before the

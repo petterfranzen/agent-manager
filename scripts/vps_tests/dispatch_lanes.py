@@ -558,6 +558,26 @@ class TestRosterTimeouts(unittest.TestCase):
 
     def test_every_agent_carries_its_daily_run_cap(self):
         # 0 = no cap. Tachikoma: the nightly build is never gated (#218).
-        # Batou and Togusa: the efficiency trial's $1.50/day key cap governs (5 Dec).
+        # Batou, Ishikawa and Togusa: one run a day each (Petter, 9 Dec: lighter nights).
         caps = {a["name"]: a.get("runs_per_day") for a in self.roster()["agents"]}
-        self.assertEqual(caps, {"Tachikoma": 0, "Batou": 0, "Ishikawa": 4, "Togusa": 0})
+        self.assertEqual(caps, {"Tachikoma": 0, "Batou": 1, "Ishikawa": 1, "Togusa": 1})
+
+
+class QuietHours(unittest.TestCase):
+    """No new run starts overnight (Petter, 10 Dec: "Don't run any tasks overnight")."""
+
+    def test_the_window_wraps_past_midnight_in_stockholm_time(self):
+        import datetime as dt
+        from dispatcher.pick import quiet
+        company = {"quiet_hours": {"hours": "23-07", "timezone": "Europe/Stockholm"}}
+        at = lambda h, m=0: dt.datetime(2026, 12, 10, h, m, tzinfo=dt.timezone.utc)  # CET = UTC+1
+        self.assertTrue(quiet(company, at(22)))       # 23:00 CET
+        self.assertTrue(quiet(company, at(3)))        # 04:00 CET
+        self.assertTrue(quiet(company, at(5, 59)))    # 06:59 CET
+        self.assertFalse(quiet(company, at(6)))       # 07:00 CET
+        self.assertFalse(quiet(company, at(21, 59)))  # 22:59 CET
+
+    def test_no_window_is_never_quiet(self):
+        import datetime as dt
+        from dispatcher.pick import quiet
+        self.assertFalse(quiet({}, dt.datetime(2026, 12, 10, 2, tzinfo=dt.timezone.utc)))
