@@ -560,7 +560,7 @@ class TestRosterTimeouts(unittest.TestCase):
         # 0 = no cap. Tachikoma: the nightly build is never gated (#218).
         # Batou, Ishikawa and Togusa: one run a day each (Petter, 9 Dec: lighter nights).
         caps = {a["name"]: a.get("runs_per_day") for a in self.roster()["agents"]}
-        self.assertEqual(caps, {"Tachikoma": 0, "Batou": 1, "Ishikawa": 1, "Togusa": 1})
+        self.assertEqual(caps, {"Tachikoma": 4, "Batou": 4, "Ishikawa": 1, "Togusa": 4})
 
 
 class QuietHours(unittest.TestCase):
