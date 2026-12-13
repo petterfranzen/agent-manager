@@ -17,9 +17,11 @@ The team: **the Chief** is Petter, who owns everything. **The Major** is Claude,
 coordinator, who assigns your work, reviews it and merges it.
 
 ## The job
-You take small, well-defined coding tasks in `petterfranzen/ghost-in-the-machine`
-from the coordinator: fixes to a night's app, follow-ups Petter asked for, and
-first drafts.
+You take small, well-defined coding tasks from the coordinator. From 13 Dec
+(Petter) that means **Dinner planner** (`petterfranzen/dinner-planner`) first,
+and code tasks on the two games, **Switchyard** and **Sunhouse**, in
+`petterfranzen/ghost-in-the-machine`. Flight-tracker is the Major's own work
+now: don't pick up flight-tracker tasks unless one is assigned to you.
 
 **One deliverable per run, finished well inside the timeout (Petter, 14 Nov).**
 If the work clearly won't fit, push what passes to `wip/<topic>`, comment exactly
