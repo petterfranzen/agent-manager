@@ -142,7 +142,23 @@ health() {
       | sed -E 's/(sk-or-|github_pat_|ghp_)[A-Za-z0-9_-]*/[redacted]/g' | tr -d '`' | cut -c1-200 || true)
     echo "- \`$u.timer\`: ${active:-unknown}; last trigger $last; last service result ${result:-unknown}; last error line: ${err:-none}.$flag"
   done
+  hermes_gateway
   secret_modes
+}
+
+# One line for the Sync issue: does the Hermes gateway answer on 8642, and if not, why
+# (15 Dec: it was down two days after a reboot and nothing showed it).
+hermes_gateway() {
+  local code why
+  code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:8642/v1/models 2>/dev/null || true)
+  if [ -n "$code" ] && [ "$code" != 000 ]; then
+    echo "- Hermes gateway: answering on 8642 (HTTP $code)."
+    return 0
+  fi
+  why=$(docker compose -f "$REPO_DIR/vps/compose.yaml" logs --tail 300 hermes 2>/dev/null \
+    | grep -E 'section9-config|Gateway exiting|ERROR|Refusing|cannot recover' | tail -3 \
+    | sed -E 's/^hermes-1 *\| *//; s/(sk-or-|github_pat_|ghp_)[A-Za-z0-9_-]*/[redacted]/g' | tr -d '`' | cut -c1-220 | paste -sd'|' - || true)
+  echo "- Hermes gateway: DOWN (no answer on 8642). Last log lines: ${why:-none}"
 }
 
 # One line for the Sync issue: are the secrets in SECRETS_DIR root-only (vps/secret-modes.sh)?
@@ -320,6 +336,12 @@ apply() {
     docker compose -f "$REPO_DIR/vps/compose.yaml" up -d --build --remove-orphans || return 1
     # Leftover Impeccable skill on the Hermes volume (see install.sh); idempotent.
     docker compose -f "$REPO_DIR/vps/compose.yaml" exec -T hermes rm -rf /opt/data/skills/impeccable || return 1
+  fi
+  # Hermes owns its config and merges ours in only at start (hermes/section9-config-init.sh),
+  # so a change under hermes/ needs a restart even when compose left the container alone.
+  if grep -q '^hermes/' <<<"$changed"; then
+    log "restarting Hermes to merge the changed hermes/ settings"
+    docker compose -f "$REPO_DIR/vps/compose.yaml" restart hermes || return 1
   fi
   if grep -qE '^vps/(apt/|systemd/|install-units\.sh)' <<<"$changed"; then
     log "re-installing systemd units and the apt drop-in"

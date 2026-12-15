@@ -177,6 +177,7 @@ public).
 | 2026-12-13 | Section 9 runs 24/7 within budget: quiet hours removed, Batou, Tachikoma and Togusa up to 4 runs a day; the root `daily_cap_usd` is the spend limit. Agents work Switchyard and Sunhouse (Tachikoma), Dinner planner (Batou), QA (Togusa). The Major does flight-tracker, agent-manager, kwin-wallsync and portfolio. No more nightly one-off games: the Nightly build routine stays off. Hosting for FT, the games, Dinner planner and portfolio moves to Hetzner. | Petter |
 | 2026-12-15 | Hermes dashboard (hq.sectionnine.dev) off until Hermes can load its login again: with it on, the gateway refuses to start and no agent can run. | Major (Petter at the VPS) |
 | 2026-12-15 | The Major and the agents never push to, open PRs/issues in, comment on or request access to repos outside petterfranzen/*, public or not; upstream fixes are written up for Petter. | Petter |
+| 2026-12-15 | Hermes owns /opt/data/config.yaml; our hermes/config.yaml keys are merged over it on every start (before and after Hermes's setup) and win; the sync restarts Hermes after a hermes/ change; the Sync issue shows whether the gateway answers on 8642. Replaces the read-only bind mount that broke Hermes v0.23.6 after the 13 Dec reboot. | Petter |
 
 ## Open
 - Apply the roster on the VM and switch Saito to the Hermes gateway.

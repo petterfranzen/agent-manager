@@ -31,7 +31,8 @@ class TestSync(unittest.TestCase):
         (t / "secrets" / "sandbox.env").write_text(f"GH_TOKEN={GH}\n")
         (t / "secrets" / "hermes.env").write_text(f"OPENROUTER_API_KEY={ORKEY}\nAPI_SERVER_KEY={HKEY}\n")
         (t / "bin").mkdir()
-        (t / "bin" / "docker").write_text(f'#!/bin/sh\necho "docker $@" >> {t}/calls\n[ ! -e {t}/docker-fails ]\n')
+        (t / "bin" / "docker").write_text(  # reading logs (the Sync issue's gateway line) is not an action
+            f'#!/bin/sh\ncase "$*" in *" logs "*) exit 0;; esac\necho "docker $@" >> {t}/calls\n[ ! -e {t}/docker-fails ]\n')
         (t / "bin" / "docker").chmod(0o755)
         # A healthy host: the timers are active and fired a minute ago, the journals are quiet.
         (t / "bin" / "systemctl").write_text(
@@ -135,7 +136,7 @@ class TestSync(unittest.TestCase):
         self.assertEqual(len(self.sync()[1]), 2)        # up, then the Impeccable prune
         self.commit({"hermes/config.yaml": "x"})
         self.accept()
-        self.assertEqual(len(self.sync()[1]), 4)
+        self.assertEqual(len(self.sync()[1]), 5)        # + up, prune, then the Hermes restart (merges hermes/)
 
     def test_failed_apply_is_retried_three_times_then_stops_until_main_moves(self):
         (self.t / "docker-fails").write_text("")
@@ -195,7 +196,7 @@ class TestSync(unittest.TestCase):
         self.commit({"sandbox/Dockerfile": "d", "hermes/config.yaml": "h", "vps/hq-status.py": "p"})
         p, calls = self.sync()
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(len(calls), 2)             # compose up, the Impeccable prune
+        self.assertEqual(len(calls), 3)             # compose up, the Impeccable prune, the Hermes restart
         self.assertFalse((self.t / "pins.toml").exists())
         self.assertEqual(self.head(), self.origin_head())
         self.assertIn("Applied", self.sync_issue()["body"])

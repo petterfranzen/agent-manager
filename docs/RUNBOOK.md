@@ -130,8 +130,10 @@ and says so on the issue):
 soak_minutes = 30                # 0 to 1440
 protect = ["vps/hq-status.py"]   # extra repo-relative prefixes that need --accept
 ```
-Hermes mounts `hermes/config.yaml` from the checkout, so an auto-applied config change still needs
-`docker compose -f /opt/agent-manager/vps/compose.yaml restart hermes` (see "Applying it" below).
+Hermes owns its `/opt/data/config.yaml`; the keys in `hermes/config.yaml` are merged over it on
+every container start (`hermes/section9-config-init.sh`, before and after Hermes's own setup). A
+change under `hermes/` makes the sync run `compose up`, which recreates Hermes and re-applies them.
+The start log shows `section9-config: applied <keys>` or `already holds every managed key`.
 
 **Timer health without SSH.** Every tick the sync keeps the **Sync** issue current (it rewrites it
 when something changed, and at least hourly). Besides what the VPS did with itself it lists, for
@@ -183,8 +185,8 @@ rollback. The ZDR-only provider list for each trial model lives in
 reads `[spend]` and the ledger. Petter writes both tables (root-only) when he
 pins the change; nothing in the repo can set them.
 
-**Applying it (#101).** `hermes/config.yaml` is a bind mount, so `--accept` alone does not
-reload it: restart Hermes after it, then check the gateway answers:
+**Applying it (#101).** The sync restarts Hermes after a `hermes/` change, which merges the
+new keys in (15 Dec). By hand, restart it and check the gateway answers:
 ```bash
 docker compose -f /opt/agent-manager/vps/compose.yaml restart hermes
 curl -s http://127.0.0.1:8642/v1/models | head    # any answer (even 401 without the key) shows it is up
