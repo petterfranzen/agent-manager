@@ -1,5 +1,7 @@
-# Hermes config, mounted read-only at /opt/data/config.yaml. Keys come from
-# /etc/agent-manager/hermes.env, never from here. See docs/DESIGN.md "Models".
+# Section 9's managed Hermes settings. Hermes owns /opt/data/config.yaml; every
+# key set here is merged over it on each container start, so ours always win
+# (hermes/section9_config.py). Keys come from /etc/agent-manager/hermes.env,
+# never from here. See docs/DESIGN.md "Models".
 
 # This default is the model for a request that names none. The dispatcher names
 # one on every run (vps/dispatch.py, from agents/roster.toml): it sends `model`

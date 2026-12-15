@@ -82,7 +82,13 @@ services:
       TERMINAL_SSH_KEY: /opt/data/ssh/id_ed25519
     volumes:
       - hermes-data:/opt/data
-      - ../hermes/config.yaml:/opt/data/config.yaml:ro
+      # Hermes owns /opt/data/config.yaml (it migrates it and records plugins there;
+      # a read-only bind mount broke its start after the 13 Dec reboot). Our managed
+      # keys come from hermes/ and are merged in on every start, before and after
+      # Hermes's own setup (hermes/section9-config-init.sh, Petter 15 Dec).
+      - ../hermes:/opt/section9:ro
+      - ../hermes/section9-config-init.sh:/etc/cont-init.d/005-section9-config:ro
+      - ../hermes/section9-config-init.sh:/etc/cont-init.d/016-section9-config:ro
       # Dashboard themes, written by section9-hq-crew (hq/*.yaml from
       # ghost-in-the-machine, else the starter in vps/dashboard-themes/).
       - /var/lib/section9/dashboard-themes:/opt/data/dashboard-themes:ro

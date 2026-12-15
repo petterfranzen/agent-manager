@@ -240,6 +240,27 @@ class TestDashboard(unittest.TestCase):
             self.assertIn(line, text)
         self.assertNotIn("9119:", text)                      # never published; host networking, bound to 127.0.0.1
 
+    def test_hermes_owns_its_config_and_ours_is_merged_in_at_start(self):
+        # Petter, 15 Dec: a read-only bind over /opt/data/config.yaml broke Hermes's start after a reboot.
+        text = (ROOT / "vps" / "compose.yaml").read_text()
+        self.assertNotIn(":/opt/data/config.yaml", text)
+        for line in ("- ../hermes:/opt/section9:ro",
+                     "- ../hermes/section9-config-init.sh:/etc/cont-init.d/005-section9-config:ro",
+                     "- ../hermes/section9-config-init.sh:/etc/cont-init.d/016-section9-config:ro"):
+            self.assertIn(line, text)
+        self.assertTrue(os.access(ROOT / "hermes" / "section9-config-init.sh", os.X_OK))
+
+    def test_the_merge_keeps_hermes_keys_and_makes_ours_win(self):
+        sys.path.insert(0, str(ROOT / "hermes"))
+        import section9_config as m
+        live = {"_config_version": 56, "plugins": {"enabled": ["a"]}, "model": {"default": "x", "extra": 1}}
+        ours = {"model": {"default": "y", "headers": {"k": "v"}}, "dashboard": {"theme": "ghost"}}
+        out = m.merge(live, ours)
+        self.assertEqual(out, {"_config_version": 56, "plugins": {"enabled": ["a"]},
+                               "model": {"default": "y", "extra": 1, "headers": {"k": "v"}}, "dashboard": {"theme": "ghost"}})
+        self.assertEqual(m.drift(out, ours), [])
+        self.assertEqual(m.drift(live, ours), ["model.default", "model.headers.k", "dashboard.theme"])
+
     def test_config_has_the_documented_dashboard_keys(self):
         text = (ROOT / "hermes" / "config.yaml").read_text()
         self.assertRegex(text, r"(?m)^dashboard:\n  public_url: https://hq\.sectionnine\.dev$")
