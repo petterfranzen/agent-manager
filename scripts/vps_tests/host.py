@@ -233,7 +233,9 @@ class TestDashboard(unittest.TestCase):
 
     def test_compose_enables_the_dashboard_on_loopback_with_themes_read_only(self):
         text = (ROOT / "vps" / "compose.yaml").read_text()
-        for line in ('HERMES_DASHBOARD: "1"', 'HERMES_DASHBOARD_HOST: "127.0.0.1"', 'HERMES_DASHBOARD_PORT: "9119"',
+        # HERMES_DASHBOARD is "0" while Hermes can't load the dashboard login (15 Dec);
+        # host and port stay loopback so turning it back on is one line.
+        for line in ('HERMES_DASHBOARD: "0"', 'HERMES_DASHBOARD_HOST: "127.0.0.1"', 'HERMES_DASHBOARD_PORT: "9119"',
                      "/var/lib/section9/dashboard-themes:/opt/data/dashboard-themes:ro"):
             self.assertIn(line, text)
         self.assertNotIn("9119:", text)                      # never published; host networking, bound to 127.0.0.1
