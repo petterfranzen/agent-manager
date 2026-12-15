@@ -175,6 +175,7 @@ public).
 | 2026-12-10 | The overnight games build stops: Tachikoma's "Nightly build" routine is off (`active = false`). The game projects in ghost-in-the-machine PROJECTS.md stay as they are, with no nightly iterations. | Petter, 10 Dec: "Stop the overnight games task" |
 | 2026-12-10 | No agent runs overnight: the dispatcher starts no new run between 23:00 and 07:00 Stockholm time (`[company.quiet_hours]` in the roster); a run already going finishes. The Major's own overnight scheduled tasks are off too, and the kwin watch moved to 09:47 CET. | Petter, 10 Dec: "Don't run any tasks overnight" |
 | 2026-12-13 | Section 9 runs 24/7 within budget: quiet hours removed, Batou, Tachikoma and Togusa up to 4 runs a day; the root `daily_cap_usd` is the spend limit. Agents work Switchyard and Sunhouse (Tachikoma), Dinner planner (Batou), QA (Togusa). The Major does flight-tracker, agent-manager, kwin-wallsync and portfolio. No more nightly one-off games: the Nightly build routine stays off. Hosting for FT, the games, Dinner planner and portfolio moves to Hetzner. | Petter |
+| 2026-12-15 | Hermes dashboard (hq.sectionnine.dev) off until Hermes can load its login again: with it on, the gateway refuses to start and no agent can run. | Major (Petter at the VPS) |
 
 ## Open
 - Apply the roster on the VM and switch Saito to the Hermes gateway.

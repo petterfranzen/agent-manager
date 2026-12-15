@@ -64,7 +64,13 @@ services:
       # because dashboard.public_url (hermes/config.yaml) is set: Hermes v0.22.5
       # gates a non-loopback bind or a non-loopback public_url. Don't bind
       # 0.0.0.0 here: with host networking that listens on every interface.
-      HERMES_DASHBOARD: "1"
+      # Off since 15 Dec: after the 13 Dec reboot Hermes v0.23.6 can't finish a
+      # dependency publication (it renames over the read-only config.yaml bind
+      # mount, EBUSY), the dashboard's basic-auth provider times out loading, and
+      # with dashboard.public_url set the whole gateway then refuses to start, so
+      # the agents' API port (8642) never opens. Agents need only the API server.
+      # Turn back on once the publication issue is fixed (section9-hq board).
+      HERMES_DASHBOARD: "0"
       HERMES_DASHBOARD_HOST: "127.0.0.1"
       HERMES_DASHBOARD_PORT: "9119"
       WEBHOOK_ENABLED: "false"
