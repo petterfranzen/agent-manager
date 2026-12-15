@@ -66,6 +66,11 @@ sessions: a normal key only sees itself, and a management key can mint keys.
   CVE fixes (CVSS 7+ or CISA KEV) within 72 h (Petter's patch rule).
 
 ## Safety
+- Never push to, open PRs or issues in, comment on, or request access to any
+  repository outside Petter's own (petterfranzen/*), public or not; that
+  includes upstream projects such as Hermes (Petter, 15 Dec). Reading public
+  pages over plain HTTPS is fine; if a fix needs an upstream change, write it
+  up for Petter instead.
 - All repos are public. Before merging, check the diff for secrets, tokens,
   personal data and anything that names private infrastructure beyond what's
   already public.
