@@ -139,7 +139,7 @@ health() {
     fi
     [ "$active" = active ] || flag=" STALLED (timer is not active)"
     err=$(journalctl -u "$u.service" -n 200 --no-pager -o cat 2>/dev/null | grep -iE 'error|fail|refus|cannot|traceback' | tail -1 \
-      | sed -E 's/(sk-or-|github_pat_|ghp_)[A-Za-z0-9_-]*/[redacted]/g' | tr -d '`' | cut -c1-200 || true)
+      | sed -E 's/(sk-or-|github_pat_|ghp_|gho_|ghs_|Bearer )[A-Za-z0-9_.-]*/[redacted]/g; s/[A-Za-z0-9_+=-]{32,}/[redacted]/g' | tr -d '`' | cut -c1-200 || true)
     echo "- \`$u.timer\`: ${active:-unknown}; last trigger $last; last service result ${result:-unknown}; last error line: ${err:-none}.$flag"
   done
   hermes_gateway
@@ -157,7 +157,7 @@ hermes_gateway() {
   fi
   local logs tidy last
   logs=$(docker compose -f "$REPO_DIR/vps/compose.yaml" logs --tail 300 hermes 2>/dev/null || true)
-  tidy() { sed -E 's/^hermes-1 *\| *//; s/(sk-or-|github_pat_|ghp_)[A-Za-z0-9_-]*/[redacted]/g' | tr -d '`' | cut -c1-220 | paste -sd'|' -; }
+  tidy() { sed -E 's/^hermes-1 *\| *//; s/(sk-or-|github_pat_|ghp_|gho_|ghs_|Bearer )[A-Za-z0-9_.-]*/[redacted]/g; s/[A-Za-z0-9_+=-]{32,}/[redacted]/g' | tr -d '`' | cut -c1-220 | paste -sd'|' -; }
   why=$(grep -E 'section9-config|Gateway exiting|ERROR|Refusing|cannot recover' <<<"$logs" | tail -4 | tidy || true)
   # The newest lines too, so a start that hangs (no error yet) shows where it is.
   last=$(grep -v '^ *$' <<<"$logs" | tail -2 | tidy || true)

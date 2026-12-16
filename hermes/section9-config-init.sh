@@ -12,7 +12,7 @@ LIVE=/opt/data/config.yaml
 # CLI nor its packages are on PATH/sys.path (15 Dec: "python: none"). Try every
 # Python we can find, alone and with each site-packages dir that holds yaml or
 # ruamel, and keep the first pair that imports one.
-yaml_ok='import importlib.util as u, sys; sys.exit(0 if u.find_spec("yaml") or u.find_spec("ruamel") else 1)'
+yaml_ok='import importlib.util as u, sys; sys.exit(0 if u.find_spec("yaml") or u.find_spec("ruamel") and u.find_spec("ruamel.yaml") else 1)'
 pys=""
 for cli in "$(command -v hermes 2>/dev/null)" /opt/hermes/bin/hermes /opt/hermes/.venv/bin/hermes /usr/local/bin/hermes; do
   [ -n "$cli" ] && [ -f "$cli" ] || continue
@@ -40,10 +40,13 @@ if [ ! -e /opt/data/.section9-journal-cleared ]; then
   for j in /opt/data/installs/*/publication.json; do
     [ -f "$j" ] || continue
     mkdir -p /opt/data/section9-stuck-journals
-    mv "$j" "/opt/data/section9-stuck-journals/$(basename "$(dirname "$j")").publication.json" \
-      && echo "section9-config: set aside stale dependency journal $j"
+    if mv "$j" "/opt/data/section9-stuck-journals/$(basename "$(dirname "$j")").publication.json"; then
+      echo "section9-config: set aside stale dependency journal $j"
+    else
+      echo "section9-config: could not set aside $j; retrying next start" >&2; moved_all=no
+    fi
   done
-  touch /opt/data/.section9-journal-cleared
+  [ "${moved_all:-yes}" = yes ] && touch /opt/data/.section9-journal-cleared
 fi
 
 if [ -n "$py" ] && PYTHONPATH="$pypath" "$py" /opt/section9/section9_config.py "$OURS" "$LIVE"; then
