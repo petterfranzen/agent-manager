@@ -155,10 +155,13 @@ hermes_gateway() {
     echo "- Hermes gateway: answering on 8642 (HTTP $code)."
     return 0
   fi
-  why=$(docker compose -f "$REPO_DIR/vps/compose.yaml" logs --tail 300 hermes 2>/dev/null \
-    | grep -E 'section9-config|Gateway exiting|ERROR|Refusing|cannot recover' | tail -3 \
-    | sed -E 's/^hermes-1 *\| *//; s/(sk-or-|github_pat_|ghp_)[A-Za-z0-9_-]*/[redacted]/g' | tr -d '`' | cut -c1-220 | paste -sd'|' - || true)
-  echo "- Hermes gateway: DOWN (no answer on 8642). Last log lines: ${why:-none}"
+  local logs tidy last
+  logs=$(docker compose -f "$REPO_DIR/vps/compose.yaml" logs --tail 300 hermes 2>/dev/null || true)
+  tidy() { sed -E 's/^hermes-1 *\| *//; s/(sk-or-|github_pat_|ghp_)[A-Za-z0-9_-]*/[redacted]/g' | tr -d '`' | cut -c1-220 | paste -sd'|' -; }
+  why=$(grep -E 'section9-config|Gateway exiting|ERROR|Refusing|cannot recover' <<<"$logs" | tail -4 | tidy || true)
+  # The newest lines too, so a start that hangs (no error yet) shows where it is.
+  last=$(grep -v '^ *$' <<<"$logs" | tail -2 | tidy || true)
+  echo "- Hermes gateway: DOWN (no answer on 8642). Last log lines: ${why:-none}. Newest: ${last:-none}"
 }
 
 # One line for the Sync issue: are the secrets in SECRETS_DIR root-only (vps/secret-modes.sh)?
