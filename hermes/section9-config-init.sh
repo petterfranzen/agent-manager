@@ -8,21 +8,48 @@ set -u
 OURS=/opt/section9/config.yaml
 LIVE=/opt/data/config.yaml
 
-# Hermes's own interpreter has its YAML module; find it from the CLI's shebang.
-py=""
-for cli in "$(command -v hermes 2>/dev/null)" /opt/hermes/bin/hermes /usr/local/bin/hermes /usr/bin/hermes; do
+# Hermes's own interpreter has a YAML module, but at cont-init time neither the
+# CLI nor its packages are on PATH/sys.path (15 Dec: "python: none"). Try every
+# Python we can find, alone and with each site-packages dir that holds yaml or
+# ruamel, and keep the first pair that imports one.
+yaml_ok='import importlib.util as u, sys; sys.exit(0 if u.find_spec("yaml") or u.find_spec("ruamel") and u.find_spec("ruamel.yaml") else 1)'
+pys=""
+for cli in "$(command -v hermes 2>/dev/null)" /opt/hermes/bin/hermes /opt/hermes/.venv/bin/hermes /usr/local/bin/hermes; do
   [ -n "$cli" ] && [ -f "$cli" ] || continue
-  cand=$(head -n 1 "$cli" | sed -n 's/^#! *//p' | awk '{print $1}')
-  [ -n "$cand" ] && [ -x "$cand" ] && "$cand" -c 'import yaml' 2>/dev/null && { py=$cand; break; }
+  pys="$pys $(head -n 1 "$cli" | sed -n 's/^#! *//p' | awk '{print $1}')"
 done
-if [ -z "$py" ]; then
-  for cand in /opt/hermes/.venv/bin/python3 /opt/hermes/venv/bin/python3 /opt/hermes/tools/python-*/bin/python3 python3; do
-    command -v "$cand" >/dev/null 2>&1 || [ -x "$cand" ] || continue
-    "$cand" -c 'import yaml' 2>/dev/null && { py=$cand; break; }
+for cand in /opt/hermes/.venv/bin/python3 /opt/hermes/venv/bin/python3 /opt/hermes/tools/python-*/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+  pys="$pys $cand"
+done
+sites=$(find /opt/hermes /opt/data /usr/local/lib /usr/lib -maxdepth 7 -type d \( -name yaml -o -name ruamel \) \
+          -path '*-packages/*' 2>/dev/null | sed 's#/[^/]*$##' | sort -u)
+py=""; pypath=""
+for cand in $pys; do
+  [ -x "$cand" ] || continue
+  if "$cand" -c "$yaml_ok" 2>/dev/null; then py=$cand; break; fi
+  for site in $sites; do
+    if PYTHONPATH="$site" "$cand" -c "$yaml_ok" 2>/dev/null; then py=$cand; pypath=$site; break 2; fi
   done
+done
+[ -n "$py" ] && echo "section9-config: using $py${pypath:+ with $pypath}"
+
+# One-time cleanup (16 Dec): the dependency journal left by the 11 Dec install
+# that failed against the old read-only mount. Hermes refuses to replay it now
+# that it owns its config ("preserve it for manual recovery"); set it aside once.
+if [ ! -e /opt/data/.section9-journal-cleared ]; then
+  for j in /opt/data/installs/*/publication.json; do
+    [ -f "$j" ] || continue
+    mkdir -p /opt/data/section9-stuck-journals
+    if mv "$j" "/opt/data/section9-stuck-journals/$(basename "$(dirname "$j")").publication.json"; then
+      echo "section9-config: set aside stale dependency journal $j"
+    else
+      echo "section9-config: could not set aside $j; retrying next start" >&2; moved_all=no
+    fi
+  done
+  [ "${moved_all:-yes}" = yes ] && touch /opt/data/.section9-journal-cleared
 fi
 
-if [ -n "$py" ] && "$py" /opt/section9/section9_config.py "$OURS" "$LIVE"; then
+if [ -n "$py" ] && PYTHONPATH="$pypath" "$py" /opt/section9/section9_config.py "$OURS" "$LIVE"; then
   exit 0
 fi
 

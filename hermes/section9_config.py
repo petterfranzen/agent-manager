@@ -40,19 +40,36 @@ def drift(live, ours, path=""):
     return found
 
 
-def main(argv):
+def yaml_io():
+    """(load, dump) from PyYAML, or ruamel.yaml if that is what Hermes ships."""
     try:
         import yaml
+        return (yaml.safe_load,
+                lambda d, f: yaml.safe_dump(d, f, sort_keys=False, allow_unicode=True))
     except ImportError:
+        pass
+    try:
+        from ruamel.yaml import YAML
+    except ImportError:
+        return None
+    y = YAML(typ="safe", pure=True)
+    y.default_flow_style = False
+    return y.load, y.dump
+
+
+def main(argv):
+    io = yaml_io()
+    if io is None:
         print("section9-config: no YAML module in this interpreter", file=sys.stderr)
         return 2
+    load, dump = io
     ours_path, live_path = argv[1], argv[2]
     with open(ours_path, encoding="utf-8") as f:
-        ours = yaml.safe_load(f) or {}
+        ours = load(f) or {}
     live = {}
     if os.path.exists(live_path):
         with open(live_path, encoding="utf-8") as f:
-            live = yaml.safe_load(f) or {}
+            live = load(f) or {}
     changed = drift(live, ours)
     if not changed:
         print("section9-config: Hermes config already holds every managed key")
@@ -63,7 +80,7 @@ def main(argv):
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write("# Hermes's config. Keys from agent-manager hermes/config.yaml are\n"
                 "# re-applied on every container start (hermes/section9_config.py).\n")
-        yaml.safe_dump(merged, f, sort_keys=False, allow_unicode=True)
+        dump(merged, f)
     st = os.stat(d)
     os.chown(tmp, st.st_uid, st.st_gid)
     os.chmod(tmp, 0o600)
