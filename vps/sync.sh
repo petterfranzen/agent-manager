@@ -155,7 +155,7 @@ hermes_gateway() {
     echo "- Hermes gateway: answering on 8642 (HTTP $code)."
     return 0
   fi
-  local logs tidy last
+  local logs last
   logs=$(docker compose -f "$REPO_DIR/vps/compose.yaml" logs --tail 300 hermes 2>/dev/null || true)
   tidy() { sed -E 's/^hermes-1 *\| *//; s/(sk-or-|github_pat_|ghp_|gho_|ghs_|Bearer )[A-Za-z0-9_.-]*/[redacted]/g; s/[A-Za-z0-9_+=-]{32,}/[redacted]/g' | tr -d '`' | cut -c1-220 | paste -sd'|' -; }
   why=$(grep -E 'section9-config|Gateway exiting|ERROR|Refusing|cannot recover' <<<"$logs" | tail -4 | tidy || true)
