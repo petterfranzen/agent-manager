@@ -53,6 +53,26 @@ def reconcile_lines(rows, usage, now):
             f"- Owned total: {money(booked + background)}" + total]
 
 
+LAST_RUNS = 8
+
+
+def last_runs_lines(rows):
+    """The newest runs, one line each: when, issue, agent, model, minutes, cost and outcome, so an
+    expensive run shows up here without reading the VPS ledger (Petter, 18 Dec)."""
+    money = ledger.money
+    newest = sorted(rows, key=lambda r: r.get("start") or "")[-LAST_RUNS:][::-1]
+    if not newest:
+        return []
+    out = ["", f"Last {len(newest)} runs (newest first; cost is the key's counter across the run):"]
+    for r in newest:
+        minutes = round((r.get("seconds") or 0) / 60)
+        model = (r.get("model") or r.get("model_requested") or "?").split("/")[-1]
+        out.append(f"- {(r.get('start') or '')[:16].replace('T', ' ')} UTC #{r.get('issue', '?')} "
+                   f"{r.get('agent') or '?'} · {model} · {minutes} min · {money(ledger.run_cost(r))} · "
+                   f"{r.get('outcome') or '?'}")
+    return out
+
+
 def usd(k, name):
     """A /key figure as dollars, or n/a."""
     return f"${Decimal(str(k[name])):.2f}" if k.get(name) is not None else "n/a"
@@ -90,7 +110,9 @@ def spend(ctx):
     now = utc_now()
     lines = spend_lines(k, mult, now)
     if isinstance(k["usage_monthly"], (int, float)):
-        lines += reconcile_lines(ledger.read_ledger(ledger.ledger_path(a)), k["usage_monthly"], now)
+        rows = ledger.read_ledger(ledger.ledger_path(a))
+        lines += reconcile_lines(rows, k["usage_monthly"], now)
+        lines += last_runs_lines(rows)
     lines += ["", "Rewritten every hour; don't edit. Leave this issue open and pinned."]
     board.keep_issue(ctx.board, ctx.log, "Spend", "\n".join(lines))
 

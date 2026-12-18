@@ -179,6 +179,7 @@ public).
 | 2026-12-15 | The Major and the agents never push to, open PRs/issues in, comment on or request access to repos outside petterfranzen/*, public or not; upstream fixes are written up for Petter. | Petter |
 | 2026-12-15 | Hermes owns /opt/data/config.yaml; our hermes/config.yaml keys are merged over it on every start (before and after Hermes's setup) and win; the sync restarts Hermes after a hermes/ change; the Sync issue shows whether the gateway answers on 8642. Replaces the read-only bind mount that broke Hermes v0.23.6 after the 13 Dec reboot. | Petter |
 | 2026-12-16 | Hermes config init finds Hermes's YAML module itself (none is on PATH at cont-init, so #162 fell back to a verbatim copy every start), and sets aside the 11 Dec dependency journal once. Sync's Hermes line also shows the newest log lines. | Hermes stayed down after #162; the Sync report showed "python: none" |
+| 2026-12-18 | The run after a dispatcher block uses a fresh Hermes session (`issue-<n>-r<blocks>`); the Spend issue lists the last 8 runs with model, minutes and cost. Runbook: no automatic Hermes restart. | #545 kept failing silently in a session left from a cut-off run; per-run cost was only visible on the VPS |
 
 ## Open
 - Apply the roster on the VM and switch Saito to the Hermes gateway.
