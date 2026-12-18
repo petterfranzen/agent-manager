@@ -36,6 +36,31 @@ class TestDispatch(Base):
         self.assertEqual(self.stub.labels(second), {"agent:ishikawa", "status:todo"})
         self.assertEqual(self.stub.comments, [])
 
+    def test_a_run_after_a_block_starts_a_fresh_hermes_session(self):
+        # section9-hq #545: a session left by a run cut off mid-way kept every later run silent.
+        n = self.stub.add(["agent:batou", "status:todo"])
+        self.stub.issue_comments[n] = ["Released.", "Blocked by the dispatcher: the run ended without a final status.",
+                                       "Blocked by the dispatcher: POST ... Connection refused."]
+        self.run_dispatch()
+        self.assertEqual(self.stub.hermes_calls[0][2], f"issue-{n}-r2")
+
+    def test_a_task_back_from_review_keeps_its_session(self):
+        n = self.stub.add(["agent:batou", "status:todo"])
+        self.stub.issue_comments[n] = ["PR: https://example/pr/1", "QA: changes needed, see the PR."]
+        self.run_dispatch()
+        self.assertEqual(self.stub.hermes_calls[0][2], f"issue-{n}")
+
+    def test_the_spend_report_lists_the_last_runs(self):
+        rows = [{"start": f"2026-12-1{d}T0{d}:00:00+00:00", "issue": 500 + d, "agent": "Batou",
+                 "model": "deepseek/deepseek-v4-pro", "seconds": 600 + d, "outcome": "ok",
+                 "cost_usd": 1.25 + d} for d in range(1, 10)]
+        lines = dispatcher.reports.last_runs_lines(rows)
+        self.assertIn("Last 8 runs", lines[1])
+        self.assertEqual(len(lines), 2 + 8)
+        self.assertIn("#509 Batou · deepseek-v4-pro · 10 min · $10.25 · ok", lines[2])   # newest first
+        self.assertNotIn("#501", "\n".join(lines))                                       # only the last 8
+        self.assertEqual(dispatcher.reports.last_runs_lines([]), [])
+
     def test_a_picked_issue_that_is_no_longer_todo_is_not_claimed(self):
         # #78 should-fix 3: the todo list read may be stale; re-check the issue right before claiming.
         n = self.stub.add(["agent:batou", "status:todo"])

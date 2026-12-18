@@ -127,7 +127,7 @@ def settle(ctx, n, problem, out):
     if not problem and "status:working" not in labels:
         ctx.log(f"#{n} finished")
         return "blocked" if "status:blocked" in labels else "ok"
-    ctx.board.block(now, f"Blocked by the dispatcher: {problem or 'the run ended without a final status'}.\n\n"
+    ctx.board.block(now, f"{BLOCK_PREFIX}: {problem or 'the run ended without a final status'}.\n\n"
                          f"Partial output so far:\n```\n{tail(out)}\n```\n"
                          f"Set `status:todo` to try again.")
     ctx.log(f"#{n} blocked: {problem or 'no final status'}")
@@ -152,6 +152,21 @@ def record_of(claim, lane, answer):
         "outcome": outcome, "lane": lane, "queue_before": claim["queue_before"],
         "held_low_priority": claim["held"], "tokens": tokens_of(reply),
     }
+
+
+BLOCK_PREFIX = "Blocked by the dispatcher"
+
+
+def session_id(ctx, n):
+    """Hermes session for this run. Normally one per issue, so a task sent back from review keeps its
+    context. Once a run has been blocked, the next one starts a fresh session: a session left by a
+    run cut off mid-way kept the next runs ending with no output (section9-hq #545, Dec 2026)."""
+    try:
+        comments = ctx.board.pages(f"/issues/{n}/comments")
+    except Exception:          # the session id must never stop a run
+        return f"issue-{n}"
+    blocks = sum(1 for c in comments if (c.get("body") or "").startswith(BLOCK_PREFIX))
+    return f"issue-{n}" if blocks == 0 else f"issue-{n}-r{blocks}"
 
 
 def claim_one(ctx, agents, caps, lane):
@@ -181,7 +196,7 @@ def run_one(ctx, lane=0):
     system, user = prompt_for(agent, issue, preamble, Path(a.secrets_dir) / "briefs")
     meter = Meter(ctx)
     request = net.chat_request(a.hermes.rstrip("/") + "/v1/chat/completions", ctx.hermes_key,
-                               chat_body(model, system, user), {"X-Hermes-Session-Id": f"issue-{n}"})
+                               chat_body(model, system, user), {"X-Hermes-Session-Id": session_id(ctx, n)})
     reply, out, problem = ask(request, claim["timeout"])
     meter.stop()
     outcome = settle(ctx, n, problem, out)
