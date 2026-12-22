@@ -110,4 +110,4 @@ live on per-PR `shots/...` branches, because GitHub's API can't attach images.
 | `hq.sectionnine.dev` | the VPS, behind Cloudflare Access |
 
 Planned, not done: the public apps move to `marblehouse.tech`, and
-`pastabake.cloud` lapses on 16 Feb 2027 (section9-hq #371).
+`pastabake.cloud` is being replaced (section9-hq #371).
