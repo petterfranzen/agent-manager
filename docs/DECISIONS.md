@@ -5,11 +5,14 @@ Read this at the start of a session; add a line whenever something is decided.
 Personal notes and reminders live in Petter's Daybook, never here (this repo is
 public).
 
+Older entries mention Paperclip, which the `section9-hq` board replaced on
+31 October.
+
 ## Principles
 - **Recreatable from code.** The whole environment lives in GitHub (and the
   Daybook artifact for personal things). Secrets live in Petter's password
-  manager and go back onto a VM with `scripts/new-secrets.sh`. Nothing on the
-  VM should be irreplaceable, so there are no backups of agent history.
+  manager and go back onto a server by hand (docs/RUNBOOK.md). Nothing
+  on a server should be irreplaceable, so there are no backups of agent history.
 - **Agents are ephemeral.** They're defined by their briefs in `agents/`; any
   of them can be removed and rehired. Their run history isn't kept on purpose.
 - **Petter's patch rule.** A release is installed once it's 24 h old; a major
@@ -179,10 +182,12 @@ public).
 | 2026-12-15 | The Major and the agents never push to, open PRs/issues in, comment on or request access to repos outside petterfranzen/*, public or not; upstream fixes are written up for Petter. | Petter |
 | 2026-12-15 | Hermes owns /opt/data/config.yaml; our hermes/config.yaml keys are merged over it on every start (before and after Hermes's setup) and win; the sync restarts Hermes after a hermes/ change; the Sync issue shows whether the gateway answers on 8642. Replaces the read-only bind mount that broke Hermes v0.23.6 after the 13 Dec reboot. | Petter |
 | 2026-12-16 | Hermes config init finds Hermes's YAML module itself (none is on PATH at cont-init, so #162 fell back to a verbatim copy every start), and sets aside the 11 Dec dependency journal once. Sync's Hermes line also shows the newest log lines. | Hermes stayed down after #162; the Sync report showed "python: none" |
+| 2026-12-16 | Dinner planner is public, with Google and GitHub sign-in and data per user, not behind a Cloudflare Access gate. | Petter, 16 Dec (section9-hq #561) |
+| 2026-12-16 | The portfolio is rewritten as plain scrolling sections: nothing pinned, about half the copy (portfolio #54). | Petter, 16 Dec: the horizontal sections ground to a halt |
 | 2026-12-18 | The run after a dispatcher block uses a fresh Hermes session (`issue-<n>-r<blocks>`); the Spend issue lists the last 8 runs with model, minutes and cost. Runbook: no automatic Hermes restart. | #545 kept failing silently in a session left from a cut-off run; per-run cost was only visible on the VPS |
 | 2026-12-21 | Batou, Togusa and Ishikawa go back from DeepSeek V4-Pro to the default V4.1-Flash; the V4-Pro trial is over. Bigger planning and design direction go to Fable as an advisor, run by the Major, never into paid overage. | Petter, 21 Dec: "If you think quality is not worth the price, change section9 models"; "consider using Fable as advisor and move budget to there". V4-Pro runs cost $0.60-2.57 each against about $0.11 on Flash, and still needed fix rounds. |
-
-## Open
-- Apply the roster on the VM and switch Saito to the Hermes gateway.
-- flight-tracker freshness: separate sweep backoff, OpenSky rate-limit headers, honest `lastSweepAt`, OpenSky OAuth.
-- Generic error bodies in flight-tracker, so the framework can't be fingerprinted.
+| 2026-12-21 | Public apps move to marblehouse.tech (Hetzner); Section 9 stays on sectionnine.dev; pastabake.cloud lapses 16 Feb 2027. Not switched yet (section9-hq #371). | Petter, 21 Dec |
+| 2026-12-21 | Flight-tracker favourites and watched flights are stored server-side and need social login (section9-hq #575). | Petter, 21 Dec |
+| 2026-12-22 | Authentik stays, self-hosted, for other apps to use too. Where it runs is being planned (section9-hq #371). | Petter, 22 Dec |
+| 2026-12-22 | Switchyard: machines behave like real yard equipment, waves can be called early, upgrades evolve, difficulty comes from decisions; symmetric yards (section9-hq #582). | Petter, 22 Dec, playtesting |
+| 2026-12-22 | A change to hosting, libraries or images, or routines is not finished until the docs describing it are updated; a monthly check on the 5th catches what slipped (CLAUDE.md, "Documentation"). | Petter, 22 Dec: "add it to your routine ... Also check once a month" |

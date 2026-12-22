@@ -1,4 +1,4 @@
-# vps/board — the waits page served at board.sectionnine.dev
+# vps/board — the waits page, served under hq.sectionnine.dev/board
 
 `index.html` and `board-sample.json` are a copy of `hq/board/` in
 ghost-in-the-machine, plus one local change (budget strip and per-agent budget/week lines, fed by
