@@ -25,7 +25,10 @@ In `/etc/section9/` (root, `0700`):
 | `sandbox_authorized_keys` | its public half | root `0644` |
 
 `GH_TOKEN` is a fine-grained token for the repos in CLAUDE.md ("Safety") plus
-Issues read and write on `section9-hq`. To make the files anew:
+Issues read and write on `section9-hq`. Permissions: Contents, Pull requests and
+Issues read and write; Actions and Commit statuses read. **Never Workflows or
+Administration**, so agents can't change CI or repository settings. To make the
+files anew:
 ```bash
 ( umask 077; mkdir -p /etc/section9 && cd /etc/section9
   read -rsp 'OpenRouter key: ' K; echo
@@ -93,9 +96,11 @@ sudo /opt/agent-manager/vps/sync.sh --accept
 `/etc/section9/sync.toml` (optional, root-only) can add protected prefixes
 (`protect = [...]`) and set `soak_minutes`. The sync refuses a dirty checkout and
 stops retrying a commit after 3 failed applies. There is no auto-rollback: merge
-a revert. Why it refused or failed, and updating by hand:
+a revert. Why it refused or failed, and updating by hand (`install.sh` ends with
+`--accept`, which pins the protected files, so read the diff first):
 ```bash
 journalctl -u section9-sync -n 20
+git -C /opt/agent-manager fetch && git -C /opt/agent-manager diff HEAD origin/main   # read it
 git -C /opt/agent-manager pull --ff-only && /opt/agent-manager/vps/install.sh
 ```
 
