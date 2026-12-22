@@ -7,11 +7,10 @@
 # holds, so this file cannot pick an arbitrary or xAI model. To roll an agent back,
 # pin it in that file (one line) -- no change here (section9-hq #101).
 #
-# Routines stay `active = false` (created paused) until the Major has done a
-# supervised first run. Then flip them to true in a PR and re-apply.
+# All routines are off. `active = true` turns one on (the sync applies it).
 #
-# The agents' budgets add up to the company's $19 (Petter, 30 Oct), under the
-# OpenRouter key's $20 cap.
+# `budget_monthly_cents` is only shown on the board; the real limits are the
+# OpenRouter key and limits.toml on the VPS.
 #
 # `runs_per_day` caps how many runs an agent starts in a UTC day (#205 item 6):
 # once it is at the cap the dispatcher skips it and leaves its tasks for
@@ -19,14 +18,13 @@
 
 [company]
 name = "Section 9"
-# Display only: the real limits are the OpenRouter key and limits.toml on the VPS.
 budget_monthly_cents = 1900
 
 # No quiet hours (Petter, 13 Dec: "Section9 can run 24/7 as long as there is budget").
 # To bring a window back, add [company.quiet_hours] hours = "23-07", timezone = "Europe/Stockholm".
 
 # Hermes gateway adapter settings shared by every agent. The gateway key is
-# not here: the script reads API_SERVER_KEY from /etc/agent-manager/hermes.env.
+# not here: the script reads API_SERVER_KEY from /etc/section9/hermes.env.
 [defaults]
 api_base_url = "http://127.0.0.1:8642"
 session_key_strategy = "issue"
@@ -51,7 +49,7 @@ description = "Retired 13 Dec: no nightly one-off games. Tachikoma works Switchy
 cron = "0 1 * * *"
 timezone = "Europe/Stockholm"
 active = false                    # Petter, 13 Dec: "No more nightly one-off games". Keep off.
-priority = "high"   # Petter, 6 Nov: one build a night must happen every night, so it jumps the queue
+priority = "high"
 
 [[agents]]
 name = "Batou"

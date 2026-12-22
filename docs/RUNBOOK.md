@@ -10,7 +10,12 @@ Nothing here is typed into chat.
 
 ## Setting up the VPS
 
-**VPS step 1: secrets.** In `/etc/section9/` (root, `0700`):
+**VPS step 1: packages and secrets.** As root (`install.sh` stops without Docker):
+```bash
+apt-get update && apt-get install -y docker.io docker-compose-v2 git openssl openssh-client
+systemctl enable --now docker
+```
+In `/etc/section9/` (root, `0700`):
 
 | File | Holds | Owner, mode |
 |---|---|---|
@@ -19,9 +24,22 @@ Nothing here is typed into chat.
 | `hermes_ssh_key` | Hermes's key into the sandbox | uid 10000 `0400` |
 | `sandbox_authorized_keys` | its public half | root `0644` |
 
+`GH_TOKEN` is a fine-grained token for the repos in CLAUDE.md ("Safety") plus
+Issues read and write on `section9-hq`. To make the files anew:
+```bash
+( umask 077; mkdir -p /etc/section9 && cd /etc/section9
+  read -rsp 'OpenRouter key: ' K; echo
+  printf 'OPENROUTER_API_KEY=%s\nAPI_SERVER_KEY=%s\n' "$K" "$(openssl rand -hex 32)" > hermes.env
+  read -rsp 'GitHub token: ' K; echo
+  printf 'GH_TOKEN=%s\n' "$K" > sandbox.env
+  ssh-keygen -t ed25519 -N '' -C hermes -f hermes_ssh_key
+  mv hermes_ssh_key.pub sandbox_authorized_keys
+  chown 10000 hermes_ssh_key && chmod 400 hermes_ssh_key && chmod 644 sandbox_authorized_keys )
+```
+
 **VPS step 2: the board.** The private repo `section9-hq` with labels
-`agent:<name>` and `status:todo|working|review|done|blocked`; the agents' token
-needs Issues read and write on it.
+`agent:<name>`, `status:todo|working|review|done|blocked` and
+`waits:petter|major|qa|agent|task`.
 
 **VPS step 3: install** (safe to re-run; it stops at the first problem and says why):
 ```bash
@@ -41,11 +59,20 @@ systemctl list-timers 'section9-*'
 Then open an issue labelled `agent:ishikawa`, `status:todo`: it should get a
 comment and a new status within a few minutes (`journalctl -u section9-dispatch`).
 
-**VPS step 5: Cloudflare.** `hq.sectionnine.dev` on the VPS tunnel points at
+**VPS step 5: Cloudflare.** Install cloudflared as the tunnel's page in Zero Trust
+shows (`cloudflared service install <token>`). First add an Access application for
+`hq.sectionnine.dev` that admits Petter's email only; then point the hostname at
 `http://localhost:9119` (the dashboard), with its path `^/board` at
-`http://localhost:8090`, behind an Access application that admits Petter's email
-only. The dashboard can edit Hermes's `.env` and open a shell: treat it like SSH,
-never widen the policy, and never publish the hostname without Access.
+`http://localhost:8090`. The dashboard can edit Hermes's `.env` and open a shell:
+treat it like SSH, never widen the policy, and never publish the hostname without
+Access.
+
+The dashboard is off (`HERMES_DASHBOARD: "0"` in `vps/compose.yaml`, since
+15 Dec), so only `/board` answers on that hostname. Its login, for when it is back
+on: `sudo grep DASHBOARD /etc/section9/hermes.env`. To rotate it, delete the three
+`HERMES_DASHBOARD_BASIC_AUTH_*` lines, run `vps/install.sh`, then
+`docker compose -f /opt/agent-manager/vps/compose.yaml up -d hermes`. Keep
+`dashboard.public_url` in `hermes/config.yaml` set: it makes the login mandatory.
 
 **VPS step 6: updates and `--accept`.** `section9-sync.timer` (every 5 min)
 applies the tip of `origin/main` when all of these hold:
@@ -66,7 +93,11 @@ sudo /opt/agent-manager/vps/sync.sh --accept
 `/etc/section9/sync.toml` (optional, root-only) can add protected prefixes
 (`protect = [...]`) and set `soak_minutes`. The sync refuses a dirty checkout and
 stops retrying a commit after 3 failed applies. There is no auto-rollback: merge
-a revert.
+a revert. Why it refused or failed, and updating by hand:
+```bash
+journalctl -u section9-sync -n 20
+git -C /opt/agent-manager pull --ff-only && /opt/agent-manager/vps/install.sh
+```
 
 **The Sync issue** in `section9-hq` is kept current by every tick: what was
 applied or is waiting, the routines and dispatch timers (`STALLED` after 30 min
@@ -82,7 +113,10 @@ change.
 `/etc/section9/limits.toml` is optional and outside the repo, so a commit can't change it.
 ```toml
 # /etc/section9/limits.toml
-preamble = "..."              # guardrail text put in front of every run
+preamble = """
+You are read-only outside your task's repository: no change to /opt/agent-manager,
+/etc/section9 or /var/lib/section9, and none to your own brief.
+"""                           # guardrail put in front of every run
 daily_cap_usd = 1.5           # no new run once today's OpenRouter usage reaches this (code default 1.50, 0 = off)
 cash_multiplier = 1.266       # fees and VAT, shown beside usage in Spend and Capacity
 lanes = 1                     # 2 turns on the second lane (docs/CAPACITY.md)
@@ -140,42 +174,89 @@ sudo /opt/agent-manager/vps/cloudflared-patch.sh --status    # or --dry-run, the
 
 The `hq` container serves the crew page on `127.0.0.1:8090` (the waits board at
 `/board`) and the board alone on `127.0.0.1:8091`, meant for its own hostname.
-`board.sectionnine.dev` has no DNS record yet (checked 22 Dec); if it is added,
-create its Access application first. Private tasks show as "On a private task":
-issues labelled `private`, and titles matching a term in
-`/etc/section9/crew-deny.txt`. The board page is a copy from
-ghost-in-the-machine: see [`vps/board/README.md`](../vps/board/README.md).
+
+- `/board` and its `board.json` show **real titles, links, "Waits on" notes and
+  money, `private` issues included**. Their only protection is the Access
+  application on the hostname: never route either port without one.
+- `status.json` on 8090 is redacted (a `private` label or a term in
+  `/etc/section9/crew-deny.txt` shows "On a private task"; without that file,
+  "On a task") and has no public route.
+- `board.sectionnine.dev` has no DNS record yet (checked 22 Dec). To add it:
+  Access application first, then the public hostname to `localhost:8091`, then
+  delete the `^/board` route.
+- The board page is a copy from ghost-in-the-machine: see
+  [`vps/board/README.md`](../vps/board/README.md).
+
+```bash
+curl -s localhost:8090/status.json | head
+curl -s localhost:8091/board.json | head
+ssh -L 8090:localhost:8090 <vps>     # from your computer: view the crew page
+```
 
 ## Troubleshooting
 
 - **Hermes unreachable** (ECONNREFUSED 8642): nothing restarts it by itself. Read
   the Sync issue's Hermes line, then
   `cd /opt/agent-manager/vps && docker compose logs --tail 100 hermes && docker compose restart hermes`.
+  Check: `curl -s http://127.0.0.1:8642/v1/models` (any answer, even 401, is up).
 - **A task keeps blocking with no output:** the run after a block uses a fresh
   Hermes session; if it still fails, open a new issue for the same task.
 - **Hermes can't SSH to the sandbox:** check `/opt/data/ssh/` in the `hermes`
-  container (owner 10000, `0400`). After deleting the `sandbox-hostkeys` volume:
-  `docker compose exec hermes ssh-keygen -R sandbox`.
+  container (owner 10000, `0400`) and `docker compose logs sandbox`. After deleting
+  the `sandbox-hostkeys` volume: `docker compose exec hermes ssh-keygen -R sandbox`.
 - **Slow builds:** the CPU caps are deliberate (Hostinger's credit budget). Change
   them in `vps/compose.yaml` and `SANDBOX_CORES`/`HERMES_CORES`
   (`vps/dispatcher/cpu.py`) together.
+- **A run's process was lost:** `journalctl -k --since '<time>' | grep -iE 'oom|killed process'`
+  and `docker inspect -f '{{.Name}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' $(docker ps -aq)`.
+- **A browser hangs:** `shoot` kills its own after 90 s; else
+  `docker compose exec -u agent sandbox pkill -x chrome-headless`.
+- **Memory or disk tight:** `docker stats --no-stream`, `docker system df`.
 - **Stop everything:**
   `systemctl disable --now section9-dispatch.timer section9-dispatch-lane1.timer section9-routines.timer`.
 
 ## What the Hetzner VM runs now
 
 flight-tracker (see its `deploy/hetzner/README.md`) and the portfolio: one nginx
-container on `127.0.0.1:8081`, behind the VM's cloudflared tunnel
-(`deploy/cloudflared/portfolio-ingress.yaml` records the hostname rule).
+container on `127.0.0.1:8081`, behind the VM's cloudflared tunnel.
 
 `agent-manager-sync.timer` (every 5 min, `deploy/vm-sync.sh`) applies this repo's
 `main` once CI is green, and on every tick pulls the portfolio: the image of
 portfolio `main`'s commit, once its CI is green, pinned by digest.
 Anyone who can merge to either `main` can change what runs there, so both need a
-PR. Install once, as root: `bash /opt/agent-manager/deploy/install-sync.sh`.
+PR.
+
+### Rebuild it from nothing
+
+1. Set up the server, flight-tracker and cloudflared from flight-tracker's
+   `deploy/hetzner/README.md`.
+2. As root:
+   ```bash
+   apt-get update && apt-get install -y docker.io docker-compose-v2 git curl python3
+   systemctl enable --now docker
+   git clone https://github.com/petterfranzen/agent-manager /opt/agent-manager
+   # Required on a new VM: the sync's old clean-up step fails without the retired
+   # compose stack and stops it before the portfolio. Mark that step done.
+   install -d -m 0700 /var/lib/agent-manager /var/lib/agent-manager/decommission
+   touch /var/lib/agent-manager/decommission/compose-down.done
+   bash /opt/agent-manager/deploy/install-sync.sh
+   ```
+3. The GHCR package `portfolio` must be public (the VM pulls without a token).
+4. In Zero Trust, on the VM's tunnel: public hostname `www.pastabake.cloud` to
+   `http://localhost:8081` (`deploy/cloudflared/portfolio-ingress.yaml`), and a
+   redirect rule from `pastabake.cloud` to `https://www.pastabake.cloud`.
+
+### Day to day
 ```bash
 journalctl -u agent-manager-sync -n 50
 cat /var/lib/agent-manager/sync-state.json
+systemctl start agent-manager-sync                  # run now
+systemctl disable --now agent-manager-sync.timer    # pause; enable --now resumes
 curl -fsS http://127.0.0.1:8081/healthz
-systemctl disable --now agent-manager-sync.timer    # pause
+docker compose --project-name portfolio -f /opt/agent-manager/deploy/portfolio/compose.yaml \
+  --env-file /var/lib/agent-manager/portfolio.env ps
 ```
+- **The installed sync is stale or broken:**
+  `git -C /opt/agent-manager pull --ff-only && bash /opt/agent-manager/deploy/install-sync.sh`.
+- **The portfolio gave up after 3 tries:** fix the cause, then
+  `rm /var/lib/agent-manager/portfolio-failed`.

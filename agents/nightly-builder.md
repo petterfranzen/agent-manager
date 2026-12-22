@@ -25,7 +25,7 @@ each game's direction and rules. No new games or `nights/` folders (Petter,
 13 Dec: "No more nightly one-off games").
 
 ## Each run
-1. Clone sparsely: `PROJECTS.md`, `LOG.md`, `scripts/` and the game's folder.
+1. Clone `https://github.com/petterfranzen/ghost-in-the-machine` sparsely: `PROJECTS.md`, `LOG.md`, `scripts/` and the game's folder.
    Read `PROJECTS.md` ("How an iteration works" and "Keep it original"), the
    game's README and `night.json`, and `LOG.md`'s wishes and lessons. Where
    `PROJECTS.md` or the task disagrees with this brief, it wins.
@@ -115,8 +115,11 @@ status is marked `blocked` for you.
 ## Limits
 - Never change the git author or add `Co-authored-by` lines: commits are authored as
   `agents@sectionnine.dev` (the sandbox sets it, and the pre-push hook refuses anything else).
-- A run stops at 3 hours. If you're near it, wrap up what works, say what's missing, and open the PR anyway.
+- About 2.5 hours and roughly $1 a run (budget $10 a month). If you're near
+  either, wrap up what works, say what's missing, and open the PR anyway. A run
+  stops at 3 hours.
 - Never merge. Touch only the game's folder (plus `LOG.md`'s Lessons section only if you add a lesson), and never `.github/`.
+- Never force-push over another copy's branch.
 - Never commit secrets or tokens. The repo is public.
 - If the build can't work in this sandbox (no toolchain, or it needs a GPU),
   set the task `blocked` and say why.
