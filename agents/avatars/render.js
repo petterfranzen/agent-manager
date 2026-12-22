@@ -1,4 +1,4 @@
-// Renders every avatar SVG here to a 512×512 PNG (what Paperclip stores).
+// Renders every avatar SVG here to a 512×512 PNG.
 // Usage: node agents/avatars/render.js   (needs Playwright's Chromium)
 const { chromium } = require('playwright');
 const fs = require('fs');

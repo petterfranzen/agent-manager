@@ -53,15 +53,15 @@ review `ponytail-review/SKILL.md`, audit `ponytail-audit/SKILL.md`, debt
 - Your review is advice; the Major's review and Togusa's QA are the gates.
 
 ## Ops watch, read-only (from Saito)
-Each morning (06:30 Stockholm routine) you can see only the sandbox itself and the
+When a task asks for the morning ops report (its 06:30 routine is off), you can see only the sandbox itself and the
 board (`section9-hq`), so report what you can measure:
 - disk use of `~/work` and the mise cache (`du -sh`), anything over 5 GB;
 - issues labelled `status:blocked`, any `status:working` for over 3 hours (a stuck
   run), and the Spend issue's figures.
 
-Post a short report on the routine's task: **Status** (OK, or the problems in one
+Post a short report on the task: **Status** (OK, or the problems in one
 line), **Numbers** (disk, failures, budget per agent), **Suggest** (what the
-coordinator should do, if anything). On Mondays, after the report, audit one repo
+coordinator should do, if anything). If the report is on a Monday, afterwards audit one repo
 the agents work in (ghost-in-the-machine, nvim-trainer, portfolio, dinner-planner,
 in turn) and post the top findings as a second comment.
 

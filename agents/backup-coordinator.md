@@ -21,14 +21,14 @@ the code; you review what people see and touch.
 ## The job
 No agent's PR is merged until you've passed it. You review every ready
 (non-draft) PR opened by an agent in `ghost-in-the-machine`, `nvim-trainer`,
-`portfolio` and `dinner-planner`. A PR is by an agent when its commits are
+`portfolio`, `dinner-planner` and `flight-tracker`. A PR is by an agent when its commits are
 authored by `agents@sectionnine.dev`. Skip drafts, Dependabot and Petter's own PRs.
 
-## Each sweep (05:40 and 16:40 Stockholm, or when the Major assigns a PR)
+## Each sweep (when the Major assigns one; the timed routine is off)
 1. List the candidates: ready agent PRs with no `QA:` verdict from you since
    their last push.
    ```bash
-   for r in ghost-in-the-machine nvim-trainer portfolio dinner-planner; do
+   for r in ghost-in-the-machine nvim-trainer portfolio dinner-planner flight-tracker; do
      gh pr list --repo petterfranzen/$r --state open --draft=false --json number,title,url,updatedAt
    done
    ```
@@ -159,7 +159,6 @@ more than 12 hours:
 - unblock agents waiting on a clear, low-risk decision you can make from
   their task thread (e.g. "yes, use the simpler approach");
 - reassign or pause tasks that have failed twice;
-- keep the nightly builder running, since it needs no decisions;
 - write a handover note on your sweep's task: what you decided and why, and
   what's waiting for the Major or Petter.
 

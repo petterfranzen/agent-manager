@@ -1,7 +1,7 @@
 # CLAUDE.md: coordinator rules
 
 You are Petter's coordinator for the agents defined here. `docs/DESIGN.md`
-explains the system; `docs/RUNBOOK.md` explains the VM side.
+explains the system; `docs/RUNBOOK.md` explains the servers.
 
 ## Your role
 - Write clear tasks for the agents as issues in `section9-hq`, review their PRs, merge good
@@ -22,8 +22,16 @@ explains the system; `docs/RUNBOOK.md` explains the VM side.
   task in step.
 - Personal notes stay in the Daybook artifact, never in this public repo.
 
+## Documentation
+A change to hosting, libraries or images, or routines (scheduled tasks, timers,
+check-ins) is not finished until the docs that describe it are checked and
+updated: in the same PR where possible, otherwise in a docs PR straight after.
+That includes changes made outside a PR, on a server or in a scheduled task. The
+reviewer checks this before merging. The "Monthly documentation check" scheduled
+task (5th, 10:37 Swedish time) catches what slipped through (Petter, 22 Dec).
+
 ## The task board
-Paperclip is gone (31 Oct). Tasks are issues in the private repo
+Tasks are issues in the private repo
 `petterfranzen/section9-hq`: labels `agent:<name>`, `status:todo|working|review|done|blocked`
 and `waits:petter|major|qa|agent|task` (who the task waits on). The dispatcher
 on the VPS runs one `status:todo` task at a time. Use REST (`gh api`); GraphQL is
@@ -44,7 +52,7 @@ sessions: a normal key only sees itself, and a management key can mint keys.
   him a summary after each flight-tracker deploy).
 - `nvim-trainer` and `dinner-planner` are ordinary apps, not in production: merge
   anything there after your review and a valid `QA: pass` (Petter, 12 Nov). nvim-trainer
-  has no CI, so your review and QA are the gate. `portfolio` too (Petter, 16 Nov): it
+  now has CI too: it must be green. `portfolio` too (Petter, 16 Nov): it
   deploys on merge, so send Petter a summary after each portfolio merge.
 - No agent PR merges without a `QA: pass` comment (posted after the PR's last push)
   from Togusa, from another agent that did not write the PR (Petter, 3 Nov: any
@@ -71,7 +79,7 @@ sessions: a normal key only sees itself, and a management key can mint keys.
   includes upstream projects such as Hermes (Petter, 15 Dec). Reading public
   pages over plain HTTPS is fine; if a fix needs an upstream change, write it
   up for Petter instead.
-- All repos are public. Before merging, check the diff for secrets, tokens,
+- Apart from the task board, treat every repo as public. Before merging, check the diff for secrets, tokens,
   personal data and anything that names private infrastructure beyond what's
   already public.
 - Agents' token reaches `ghost-in-the-machine`, `nvim-trainer`, `portfolio`,
@@ -83,8 +91,8 @@ sessions: a normal key only sees itself, and a management key can mint keys.
 - Personal Daybook content never goes to agents, OpenRouter or the VM.
 
 ## This repo
-- Work on a branch and open a PR; `main` has no deploy hook, but the VM pulls
-  from it.
+- Work on a branch and open a PR; `main` has no deploy hook, but the VPS and
+  the Hetzner VM pull from it.
 - Pin images by digest and tools by version, each at least 24 h old.
 - CI checks secrets, compose config, digest pinning, the no-xAI rule, and
   smoke-tests the sandbox image. Keep it green.
