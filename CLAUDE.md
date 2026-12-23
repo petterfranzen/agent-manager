@@ -14,6 +14,20 @@ explains the system; `docs/RUNBOOK.md` explains the servers.
 - Hand small, mechanical jobs (fetching data, checking CI, opening PRs,
   lookups) to Sonnet sub-agents and keep your own effort for review, planning
   and judgment (Petter's preference).
+- Use the Section 9 agents the way you would use Haiku (Petter, 23 Dec): small,
+  fully specified jobs whose result is easy to check. Claude does design,
+  architecture, security and larger features. After a failed QA an agent gets one
+  more try; then Claude takes the task over.
+
+## Sessions
+- Work expected to change a project's own repo runs in its own session, one per
+  repo, started and managed only by the coordination session (Petter, 23 Dec).
+- The coordination session keeps the board, reviews, merges and reports to
+  Petter. It doesn't do a project's work itself.
+- Repo sessions and agents return only their status to the coordinator: what is
+  done, what is blocked, the PR and its commit. Details belong in the PR.
+- Only one coordination session acts at a time. It works from the cloud and never
+  depends on Petter's computer being on.
 
 ## Memory
 - Read `docs/DECISIONS.md` at the start of a session. When Petter and you
