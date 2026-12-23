@@ -24,9 +24,12 @@ ingress:
     service: http://localhost:8081
     originRequest:
       connectTimeout: 10s
-  # The old names, side by side until 16 Feb 2027, when pastabake.cloud expires.
+  # Old names, until pastabake.cloud expires on 16 Feb 2027. The old flight
+  # address still serves the app.
   - hostname: flight.pastabake.cloud
     service: http://localhost:8080
+  # A Cloudflare redirect rule answers this one (302 to marblehouse.tech) before
+  # the tunnel is reached. The route stays so that the redirect can be undone.
   - hostname: www.pastabake.cloud
     service: http://localhost:8081
     originRequest:

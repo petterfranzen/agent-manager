@@ -250,8 +250,9 @@ PR.
 4. In Zero Trust, on the VM's tunnel: public hostnames `marblehouse.tech` and
    `www.marblehouse.tech` to `http://localhost:8081`
    (`deploy/cloudflared/portfolio-ingress.yaml`). Until 16 Feb 2027,
-   `pastabake.cloud` and `www.pastabake.cloud` redirect to
-   `https://marblehouse.tech`, keeping the path and query.
+   a Cloudflare redirect rule on the `pastabake.cloud` zone sends that name and
+   `www.pastabake.cloud` to `https://marblehouse.tech` (302, path and query
+   kept). Match only those two names, never `*.pastabake.cloud`.
 
 ### Day to day
 ```bash
