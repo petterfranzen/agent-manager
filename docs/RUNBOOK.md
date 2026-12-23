@@ -247,9 +247,11 @@ PR.
    bash /opt/agent-manager/deploy/install-sync.sh
    ```
 3. The GHCR package `portfolio` must be public (the VM pulls without a token).
-4. In Zero Trust, on the VM's tunnel: public hostname `www.pastabake.cloud` to
-   `http://localhost:8081` (`deploy/cloudflared/portfolio-ingress.yaml`), and a
-   redirect rule from `pastabake.cloud` to `https://www.pastabake.cloud`.
+4. In Zero Trust, on the VM's tunnel: public hostnames `marblehouse.tech` and
+   `www.marblehouse.tech` to `http://localhost:8081`
+   (`deploy/cloudflared/portfolio-ingress.yaml`). Until 16 Feb 2027 also
+   `www.pastabake.cloud`, with a redirect rule from `pastabake.cloud` to
+   `https://www.pastabake.cloud`.
 
 ### Day to day
 ```bash
