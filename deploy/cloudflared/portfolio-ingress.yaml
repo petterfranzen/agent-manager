@@ -13,6 +13,9 @@ ingress:
   # flight-tracker on the same box.
   - hostname: flight.marblehouse.tech
     service: http://localhost:8080
+  # Dinner planner, same box.
+  - hostname: dinner.marblehouse.tech
+    service: http://localhost:8083
   - hostname: marblehouse.tech
     service: http://localhost:8081
     originRequest:

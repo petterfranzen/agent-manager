@@ -249,9 +249,9 @@ PR.
 3. The GHCR package `portfolio` must be public (the VM pulls without a token).
 4. In Zero Trust, on the VM's tunnel: public hostnames `marblehouse.tech` and
    `www.marblehouse.tech` to `http://localhost:8081`
-   (`deploy/cloudflared/portfolio-ingress.yaml`). Until 16 Feb 2027 also
-   `www.pastabake.cloud`, with a redirect rule from `pastabake.cloud` to
-   `https://www.pastabake.cloud`.
+   (`deploy/cloudflared/portfolio-ingress.yaml`). Until 16 Feb 2027,
+   `pastabake.cloud` and `www.pastabake.cloud` redirect to
+   `https://marblehouse.tech`, keeping the path and query.
 
 ### Day to day
 ```bash
