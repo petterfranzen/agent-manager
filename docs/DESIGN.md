@@ -107,8 +107,9 @@ live on per-PR `shots/...` branches, because GitHub's API can't attach images.
 |---|---|
 | `marblehouse.tech`, `www.marblehouse.tech` | portfolio, Hetzner VM |
 | `flight.marblehouse.tech` | flight-tracker, same VM |
+| `dinner.marblehouse.tech` | Dinner planner, same VM; installs new releases from `main` by itself every 5 minutes |
 | `hq.sectionnine.dev` | the VPS, behind Cloudflare Access |
 
-The old names (`www.pastabake.cloud`, with the apex redirecting to it, and
-`flight.pastabake.cloud`) still answer side by side; `pastabake.cloud` expires
-16 Feb 2027 (section9-hq #371).
+Of the old names, `pastabake.cloud` and `www.pastabake.cloud` redirect to
+`marblehouse.tech`, and `flight.pastabake.cloud` still answers side by side.
+`pastabake.cloud` expires 16 Feb 2027 (section9-hq #371).
