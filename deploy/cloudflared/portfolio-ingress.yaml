@@ -6,10 +6,22 @@
 # the form it would take if that tunnel ever moves to a local config.yml; keep
 # the two in step. Applying it (Petter's one-time step):
 #   Zero Trust -> Networks -> Tunnels -> <the VM's tunnel> -> Public hostnames
-#     www.pastabake.cloud  ->  HTTP  localhost:8081
+#     marblehouse.tech      ->  HTTP  localhost:8081
+#     www.marblehouse.tech  ->  HTTP  localhost:8081
 
 ingress:
-  # Already on the tunnel, unchanged: flight-tracker on the same box.
+  # flight-tracker on the same box.
+  - hostname: flight.marblehouse.tech
+    service: http://localhost:8080
+  - hostname: marblehouse.tech
+    service: http://localhost:8081
+    originRequest:
+      connectTimeout: 10s
+  - hostname: www.marblehouse.tech
+    service: http://localhost:8081
+    originRequest:
+      connectTimeout: 10s
+  # The old names, side by side until 16 Feb 2027, when pastabake.cloud expires.
   - hostname: flight.pastabake.cloud
     service: http://localhost:8080
   - hostname: www.pastabake.cloud
