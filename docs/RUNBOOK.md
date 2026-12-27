@@ -116,6 +116,7 @@ change.
 ## Root-only limits
 
 `/etc/section9/limits.toml` is optional and outside the repo, so a commit can't change it.
+The Major can change `daily_cap_usd` through the Hostinger connector (docs/DECISIONS.md, 27 Dec).
 ```toml
 # /etc/section9/limits.toml
 preamble = """
