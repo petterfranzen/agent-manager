@@ -65,7 +65,8 @@ class TestDispatch(Base):
 
     def test_a_task_without_a_review_gets_only_its_own_text(self):
         n = self.stub.add(["agent:batou", "status:todo"])
-        self.stub.issue_comments[n] = ["Released.", "PR ready for review.", "Reviewer wanted."]
+        self.stub.issue_comments[n] = ["Released.", "PR ready for review.", "Reviewer wanted.",
+                                       "Review posted: QA: pass.", "Review (Togusa): done."]
         self.run_dispatch()
         user = self.stub.hermes_calls[0][0]["messages"][1]["content"]
         self.assertNotIn("RETRY", user)

@@ -153,8 +153,8 @@ A new non-default model also needs its ZDR providers under
   unknown `agent:` label is blocked with a comment.
 - A run that hits its timeout is left `status:blocked` with its partial output;
   set it back to `status:todo` to run again.
-- To send a task back: comment on the board issue, beginning with the word
-  "Review", then set `status:todo`. The agent sees the newest such comment above
+- To send a task back: comment on the board issue, beginning with
+  "Review of", then set `status:todo`. The agent sees the newest such comment above
   the task text; it sees no other comments.
 - Routines come from `agents/roster.toml` (all off today) and the root-only
   `/etc/section9/routines.private.toml` (`[[routines]]` with `agent`, `title`,

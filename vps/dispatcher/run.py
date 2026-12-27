@@ -41,7 +41,7 @@ def served_model(reply, requested):
     return requested
 
 
-REVIEW = re.compile(r"\W*review\b", re.IGNORECASE)   # how a comment that sends a task back begins
+REVIEW = re.compile(r"\W*review\W+of\b", re.IGNORECASE)   # how a comment that sends a task back begins
 REVIEW_MAX = 20000
 
 
@@ -55,13 +55,15 @@ def comments_of(ctx, n):
 
 
 def review_section(comments):
-    """The newest review on the task, put before its description, or '' without one. An agent sees only
+    """The newest "Review of ..." comment, put before the description, or '' without one. Agents begin their
+    own reports with "Review posted" and the like, so the "of" is what marks a real one. An agent sees only
     the prompt: without this a task sent back came round as if it were done (section9-hq #618, #621)."""
     reviews = [c for c in comments or [] if REVIEW.match(c)]
     if not reviews:
         return ""
     return ("RETRY: this task was delivered, reviewed and sent back. It is NOT done. Make the changes in the "
-            "review below on the same branch and PR, and push them: an unchanged PR is a failed retry.\n\n"
+            "review below. If the task has a PR, push them to the same branch and PR: an unchanged PR is a failed "
+            "retry.\n\n"
             f"{reviews[-1][:REVIEW_MAX]}\n\nThe original task:\n\n")
 
 
