@@ -1,6 +1,7 @@
 """One dispatcher tick in one lane: claim a task, run it through Hermes, record it in the ledger."""
 
 import fcntl
+import re
 from pathlib import Path
 
 from . import cpu, lanes, ledger, limits, net, openrouter, pick
@@ -40,8 +41,32 @@ def served_model(reply, requested):
     return requested
 
 
-def prompt_for(agent, issue, preamble="", briefs_dir=None):
-    """(system, user): the guardrail preamble, the agent's brief, then the task."""
+REVIEW = re.compile(r"\W*review\b", re.IGNORECASE)   # how a comment that sends a task back begins
+REVIEW_MAX = 20000
+
+
+def comments_of(ctx, n):
+    """The issue's comment bodies, oldest first, or None when they can't be read: that must never stop a run."""
+    try:
+        return [c.get("body") or "" for c in ctx.board.pages(f"/issues/{n}/comments")]
+    except Exception as e:
+        ctx.log(f"#{n} comments not read ({e})")
+        return None
+
+
+def review_section(comments):
+    """The newest review on the task, put before its description, or '' without one. An agent sees only
+    the prompt: without this a task sent back came round as if it were done (section9-hq #618, #621)."""
+    reviews = [c for c in comments or [] if REVIEW.match(c)]
+    if not reviews:
+        return ""
+    return ("RETRY: this task was delivered, reviewed and sent back. It is NOT done. Make the changes in the "
+            "review below on the same branch and PR, and push them: an unchanged PR is a failed retry.\n\n"
+            f"{reviews[-1][:REVIEW_MAX]}\n\nThe original task:\n\n")
+
+
+def prompt_for(agent, issue, preamble="", briefs_dir=None, comments=None):
+    """(system, user): the guardrail preamble, the agent's brief, then the newest review and the task."""
     locked = Path(briefs_dir) / f"{agent['name']}.md" if briefs_dir else None
     source = locked if locked is not None and locked.exists() else Path(agent["_root"]) / agent["brief"]
     brief = source.read_text(encoding="utf-8")
@@ -49,7 +74,8 @@ def prompt_for(agent, issue, preamble="", briefs_dir=None):
         brief = preamble.strip() + "\n\n---\n\n" + brief
     name, n = agent["name"], issue["number"]
     return brief, (
-        f"Task #{n}: {issue['title']}\n{issue['html_url']}\n\n{issue.get('body') or '(no description)'}\n\n"
+        f"Task #{n}: {issue['title']}\n{issue['html_url']}\n\n"
+        f"{review_section(comments)}{issue.get('body') or '(no description)'}\n\n"
         f"You are {name}. Before you finish, report with "
         f"`s9-task --as {name} status {n} <review|done|blocked> \"message\"`."
     )
@@ -157,15 +183,11 @@ def record_of(claim, lane, answer):
 BLOCK_PREFIX = "Blocked by the dispatcher"
 
 
-def session_id(ctx, n):
+def session_id(n, comments):
     """Hermes session for this run. Normally one per issue, so a task sent back from review keeps its
     context. Once a run has been blocked, the next one starts a fresh session: a session left by a
     run cut off mid-way kept the next runs ending with no output (section9-hq #545, Dec 2026)."""
-    try:
-        comments = ctx.board.pages(f"/issues/{n}/comments")
-    except Exception:          # the session id must never stop a run
-        return f"issue-{n}"
-    blocks = sum(1 for c in comments if (c.get("body") or "").startswith(BLOCK_PREFIX))
+    blocks = sum(1 for c in comments or [] if c.startswith(BLOCK_PREFIX))
     return f"issue-{n}" if blocks == 0 else f"issue-{n}-r{blocks}"
 
 
@@ -193,10 +215,11 @@ def run_one(ctx, lane=0):
     issue, agent = claim["issue"], claim["agent"]
     n = issue["number"]
     model = limits.model_for(agent, *limits.models_of(a.limits), ctx.log)   # root-only allow-list gates a repo's choice
-    system, user = prompt_for(agent, issue, preamble, Path(a.secrets_dir) / "briefs")
+    comments = comments_of(ctx, n)
+    system, user = prompt_for(agent, issue, preamble, Path(a.secrets_dir) / "briefs", comments)
     meter = Meter(ctx)
     request = net.chat_request(a.hermes.rstrip("/") + "/v1/chat/completions", ctx.hermes_key,
-                               chat_body(model, system, user), {"X-Hermes-Session-Id": session_id(ctx, n)})
+                               chat_body(model, system, user), {"X-Hermes-Session-Id": session_id(n, comments)})
     reply, out, problem = ask(request, claim["timeout"])
     meter.stop()
     outcome = settle(ctx, n, problem, out)

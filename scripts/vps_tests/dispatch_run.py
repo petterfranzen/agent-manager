@@ -50,6 +50,40 @@ class TestDispatch(Base):
         self.run_dispatch()
         self.assertEqual(self.stub.hermes_calls[0][2], f"issue-{n}")
 
+    def test_a_retry_is_shown_the_newest_review_before_the_task(self):
+        # section9-hq #618, #621: the review was only a comment, so the agent found its work "still done".
+        n = self.stub.add(["agent:batou", "status:todo"], "Fix the thing")
+        self.stub.issues[n]["body"] = "The original description."
+        self.stub.issue_comments[n] = ["PR: https://example/pr/1", "Review of #1: the old point.",
+                                       "**Review** of #1: clear the box.", "Sent back to todo."]
+        self.run_dispatch()
+        user = self.stub.hermes_calls[0][0]["messages"][1]["content"]
+        self.assertIn("NOT done", user)
+        self.assertNotIn("the old point", user)
+        self.assertLess(user.index("clear the box."), user.index("The original description."))
+        self.assertIn(f"s9-task --as Batou status {n}", user)
+
+    def test_a_task_without_a_review_gets_only_its_own_text(self):
+        n = self.stub.add(["agent:batou", "status:todo"])
+        self.stub.issue_comments[n] = ["Released.", "PR ready for review.", "Reviewer wanted."]
+        self.run_dispatch()
+        user = self.stub.hermes_calls[0][0]["messages"][1]["content"]
+        self.assertNotIn("RETRY", user)
+        self.assertNotIn("ready for review", user)
+
+    def test_a_run_goes_ahead_when_the_comments_cannot_be_read(self):
+        n = self.stub.add(["agent:batou", "status:todo"])
+        real = dispatcher.board.Board.pages
+        def pages(board, path, *args, **kwargs):
+            if path.endswith("/comments"):
+                raise dispatcher.net.Failure("GET comments -> 502")
+            return real(board, path, *args, **kwargs)
+        with mock.patch.object(dispatcher.board.Board, "pages", pages):
+            code, out = self.run_dispatch()
+        self.assertEqual((code, len(self.stub.hermes_calls)), (0, 1))
+        self.assertEqual(self.stub.hermes_calls[0][2], f"issue-{n}")
+        self.assertIn("comments not read", out)
+
     def test_the_spend_report_lists_the_last_runs(self):
         rows = [{"start": f"2026-12-1{d}T0{d}:00:00+00:00", "issue": 500 + d, "agent": "Batou",
                  "model": "deepseek/deepseek-v4-pro", "seconds": 600 + d, "outcome": "ok",
