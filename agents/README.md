@@ -10,11 +10,12 @@ agents are:
 
 | | Name | Role | Brief | Runs per day | Timeout |
 |---|---|---|---|---|---|
-| <img src="avatars/tachikoma.png" width="48"> | **Tachikoma** | Game developer: Switchyard and Sunhouse | [nightly-builder.md](nightly-builder.md) | 4 | 3 h |
-| <img src="avatars/batou.png" width="48"> | **Batou** | Coder: Dinner planner first, then game code | [coder.md](coder.md) | 4 | 40 min |
-| <img src="avatars/ishikawa.png" width="48"> | **Ishikawa** | Researcher and read-only ops | [researcher.md](researcher.md) | 1 | 1 h |
-| <img src="avatars/togusa.png" width="48"> | **Togusa** | QA and UI/UX reviewer; backup coordinator | [backup-coordinator.md](backup-coordinator.md) | 4 | 40 min |
+| <img src="avatars/tachikoma.png" width="48"> | **Tachikoma** | Game developer: Switchyard and Sunhouse | [nightly-builder.md](nightly-builder.md) | 8 | 3 h |
+| <img src="avatars/batou.png" width="48"> | **Batou** | Coder: Dinner planner first, then game code | [coder.md](coder.md) | 12 | 40 min |
+| <img src="avatars/ishikawa.png" width="48"> | **Ishikawa** | Researcher and read-only ops | [researcher.md](researcher.md) | 6 | 1 h |
+| <img src="avatars/togusa.png" width="48"> | **Togusa** | QA and UI/UX reviewer; backup coordinator | [backup-coordinator.md](backup-coordinator.md) | 12 | 40 min |
 
+- Runs per day are raised until 31 December 2026 (Petter, 27 Dec); 4, 4, 1 and 4 again from 1 January.
 - All run on the default model (`deepseek/deepseek-v4.1-flash`) and take board
   tasks at any hour. All timed routines in the roster are off (`active = false`).
 - Money limits: the OpenRouter key's monthly cap, and `daily_cap_usd` and `[spend]`
