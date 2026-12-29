@@ -8,6 +8,11 @@
 Secrets live in root-only files on the servers and in Petter's password manager.
 Nothing here is typed into chat.
 
+> **Section 9 was retired on 29 December 2026** (docs/DECISIONS.md). Its containers
+> and timers are not stopped yet. Agree the steps with Petter first, then write here
+> how it was stopped and how to bring it back. The VPS sections below still describe
+> what runs there.
+
 ## Setting up the VPS
 
 **VPS step 1: packages and secrets.** As root (`install.sh` stops without Docker):
@@ -117,6 +122,7 @@ change.
 
 `/etc/section9/limits.toml` is optional and outside the repo, so a commit can't change it.
 The Major can change `daily_cap_usd` through the Hostinger connector (docs/DECISIONS.md, 27 Dec).
+It was left at 6.00 when Section 9 was retired; the normal value is 2.40.
 ```toml
 # /etc/section9/limits.toml
 preamble = """

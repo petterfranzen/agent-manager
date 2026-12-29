@@ -1,14 +1,14 @@
 # agent-manager
 
-Section 9: self-hosted AI agents on a VPS, with Claude (Claude Code, on Petter's
-plan) as coordinator. The Hetzner VM runs flight-tracker and the portfolio; its
+How Claude (Claude Code, on Petter's plan) runs the work on Petter's projects: the
+coordinator's rules, the scheduled tasks and the servers. The Hetzner VM runs flight-tracker and the portfolio; its
 sync timer for the portfolio comes from here.
 
 - **Tasks** are issues in the private repo `section9-hq` (labels `agent:<name>`,
-  `status:*`, `waits:*`). `vps/dispatch.py` runs one `status:todo` task at a time.
-- **Hermes Agent** does the work, on cheap models through OpenRouter (zero data
-  retention, no xAI).
-- A **sandbox** container is where agents run commands; it never holds model keys.
+  `status:*`, `waits:*`). Claude sessions do them, one session per repo.
+- **Section 9**, the self-hosted agents on a VPS (Hermes Agent on cheap OpenRouter
+  models), was retired on 29 December 2026. Its code stays in `vps/`, `hermes/`,
+  `sandbox/` and `agents/`.
 
 [docs/DESIGN.md](docs/DESIGN.md) is how it works, [docs/RUNBOOK.md](docs/RUNBOOK.md)
 is the servers, [docs/DECISIONS.md](docs/DECISIONS.md) is what was decided and why.

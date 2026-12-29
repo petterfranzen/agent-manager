@@ -1,5 +1,8 @@
 # Agents
 
+> **Retired on 29 December 2026** (docs/DECISIONS.md): these agents get no more
+> work. The briefs and the roster stay so they can be brought back.
+
 Each file here is a Section 9 agent's instructions. `roster.toml` lists the
 agents, their models, timeouts, run caps and routines; `vps/dispatch.py` on the
 VPS reads it and sends each brief to Hermes (docs/RUNBOOK.md).
