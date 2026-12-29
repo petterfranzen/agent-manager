@@ -64,7 +64,8 @@ docker ps                                              # section9-hermes-1, -san
 ss -ltn | grep -E ':8642|:2222'                        # 127.0.0.1 only
 systemctl list-timers 'section9-*'
 ```
-Then open an issue labelled `agent:ishikawa`, `status:todo`: it should get a
+Then (only if Section 9 is brought back) open an issue labelled `agent:ishikawa`,
+`status:todo`: it should get a
 comment and a new status within a few minutes (`journalctl -u section9-dispatch`).
 
 **VPS step 5: Cloudflare.** Install cloudflared as the tunnel's page in Zero Trust

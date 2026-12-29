@@ -1,5 +1,8 @@
 # section9: a Claude Code pane for the Section 9 crew
 
+> **Section 9 was retired on 29 December 2026** (docs/DECISIONS.md). Kept in case the
+> agents are brought back.
+
 A Claude Code mod that opens a **Section 9** pane beside the chat. It shows what each agent (Batou, Ishikawa, Togusa, Tachikoma) is doing and what the crew costs:
 
 - **Budget:** this month's OpenRouter spend, the cap, what's left and today's spend, from the hourly "Spend" issue on the task board, with its as-of time in CET. It turns red when that figure is more than 3 hours old.

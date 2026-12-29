@@ -111,7 +111,7 @@ live on per-PR `shots/...` branches, because GitHub's API can't attach images.
 ## Rules
 
 - **Server agents never merge.**
-- **Section 9's token reaches**, until Petter revokes it, `ghost-in-the-machine`, `nvim-trainer`, `portfolio`,
+- **Section 9's token reaches**, until it is revoked, `ghost-in-the-machine`, `nvim-trainer`, `portfolio`,
   `dinner-planner`, `flight-tracker` and issues in `section9-hq`, not
   agent-manager: it holds their own guardrails.
 - **Secrets never land in git.** The sandbox has no model keys; a pre-push hook

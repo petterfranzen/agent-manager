@@ -60,7 +60,9 @@ Never print, log or commit tokens.
   deploys on merge, so send Petter a summary after each portfolio merge.
 - No PR merges without a `QA: pass` comment, posted after the PR's last push, from an
   independent Claude reviewer that did not write it (Petter, 1 Dec: "use another
-  agent to review your work"), unless Petter waives it for that PR.
+  agent to review your work"), unless Petter waives it for that PR. Two exceptions, as
+  before: the night strip below, and security fixes that the daily check-in merges on
+  green CI under the patch rule (`docs/check-in.md`).
 - Low-risk tier (Petter, 10 Nov): a PR that only adds a new `nights/` folder in
   `ghost-in-the-machine`, or only changes docs, merges on green CI and a valid
   `QA: pass` without your code review. Still check that every path is in the tier
@@ -83,8 +85,9 @@ Never print, log or commit tokens.
 - Apart from the task board, treat every repo as public. Before merging, check the diff for secrets, tokens,
   personal data and anything that names private infrastructure beyond what's
   already public.
-- The Section 9 agents' GitHub token is due to be revoked by Petter. Don't widen it
-  or make a new one without Petter's OK.
+- The Section 9 agents' GitHub token still works until Petter revokes it, which is
+  only needed once Hermes is stopped. Don't widen it or make a new one without
+  Petter's OK.
 - No xAI models (Petter's choice).
 - Personal Daybook content never goes to agents, model providers or a server.
 
