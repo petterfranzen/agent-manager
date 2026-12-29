@@ -17,23 +17,33 @@ full setup, for bringing it back.
   of the `section9` Docker project from Hostinger's side. Docker leaves them off after a
   restart. `hq.sectionnine.dev` no longer answers.
 - **Off once `vps/install-units.sh` is accepted on the VPS** (`sudo
-  /opt/agent-manager/vps/sync.sh --accept`): the timers `dispatch`, `dispatch-lane1`,
-  `routines`, `health`, `hq-status`, `hq-crew`, `spend`, `cpu` and `capacity`. Their
-  issues in `section9-hq` then stop being updated.
-- **Still running:** `sync`, `sca`, `cloudflared` and `container-runtime-patch`, which
-  keep the host patched. The Sync issue reports Hermes as down and the agent timers as
-  stalled: expected.
+  /opt/agent-manager/vps/sync.sh --accept`; the sync applies it at its next run after
+  the soak): the timers `dispatch`, `dispatch-lane1`, `routines`, `health`, `hq-status`,
+  `hq-crew`, `spend`, `cpu`, `capacity` and `sca`. Their issues in `section9-hq` then stop
+  being updated. Until then `health` still starts a sandbox container every day at 05:00
+  Stockholm, builds the five repos and removes it again.
+- **Still running:** `sync`, and `cloudflared` and `container-runtime-patch`, which keep
+  those packages patched; Ubuntu's own updates cover the rest. None of them needs the
+  agents' GitHub token.
+- **The Sync issue** reports Hermes as down and the agent timers as stalled: expected.
+  Once the agents' GitHub token is revoked it stops being updated; the sync itself goes on
+  (`journalctl -u section9-sync`).
 - **Kept:** the volumes, `/etc/section9` and the images.
 
-**Don't merge changes under `sandbox/` or `hermes/`, or to `vps/compose.yaml`:** the sync
-answers them with `docker compose up` and starts everything again. Dependabot is off for
-those folders for the same reason.
+**Two things start everything again. Don't do them by accident:**
+- merging a change under `sandbox/` or `hermes/`, or to `vps/compose.yaml` (the sync runs
+  `docker compose up`; Dependabot is off for them for the same reason);
+- running `vps/install.sh`, also as the "by hand" update below.
 
-**To bring it back:** put credit on OpenRouter and, if they were revoked, new keys in
-`/etc/section9`; move the timers back to the enable line in `vps/install-units.sh` and
-restore the Dependabot entries; update the pinned images first (they get no updates
-meanwhile); accept the change on the VPS; then
-`docker compose -f /opt/agent-manager/vps/compose.yaml up -d --build`.
+**To bring it back:**
+1. Put credit on OpenRouter. If the keys were revoked, put new ones in
+   `/etc/section9/hermes.env` and `sandbox.env` ("VPS step 1").
+2. Revert the PR that switched the timers off (#177): that restores the timers, their test
+   and Dependabot. In the same PR, update the pinned images, which got no updates meanwhile.
+3. When it is merged and CI is green, read the diff, then on the VPS:
+   `sudo git -C /opt/agent-manager pull --ff-only && sudo /opt/agent-manager/vps/install.sh`.
+   It builds and starts the containers, turns the timers on and pins the files.
+4. Check as in "VPS step 4".
 
 ## Setting up the VPS
 
@@ -71,7 +81,8 @@ files anew:
 `agent:<name>`, `status:todo|working|review|done|blocked` and
 `waits:petter|major|qa|agent|task`.
 
-**VPS step 3: install** (safe to re-run; it stops at the first problem and says why):
+**VPS step 3: install** (safe to re-run; it stops at the first problem and says why;
+it starts the agents, so not while Section 9 is mothballed):
 ```bash
 git clone https://github.com/petterfranzen/agent-manager /opt/agent-manager
 /opt/agent-manager/vps/install.sh
@@ -124,7 +135,8 @@ sudo /opt/agent-manager/vps/sync.sh --accept
 `/etc/section9/sync.toml` (optional, root-only) can add protected prefixes
 (`protect = [...]`) and set `soak_minutes`. The sync refuses a dirty checkout and
 stops retrying a commit after 3 failed applies. There is no auto-rollback: merge
-a revert. Why it refused or failed, and updating by hand (`install.sh` ends with
+a revert. Why it refused or failed, and updating by hand (not while Section 9 is
+mothballed: `install.sh` starts the agents; it ends with
 `--accept`, which pins the protected files, so read the diff first):
 ```bash
 journalctl -u section9-sync -n 20

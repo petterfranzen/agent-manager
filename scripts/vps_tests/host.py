@@ -84,7 +84,7 @@ class TestInstall(unittest.TestCase):
             calls = (t / "calls").read_text().splitlines()
         def timers(verb):
             return {w for c in calls if c.startswith(f"systemctl {verb} --now ") for w in c.split() if w.endswith(".timer")}
-        on = {f"section9-{n}.timer" for n in ("sync", "sca", "cloudflared", "container-runtime-patch")}
+        on = {f"section9-{n}.timer" for n in ("sync", "cloudflared", "container-runtime-patch")}
         every = {p.name for p in (ROOT / "vps" / "systemd").glob("*.timer")}
         self.assertEqual(timers("enable"), on)
         self.assertEqual(timers("disable") & every, every - on)
