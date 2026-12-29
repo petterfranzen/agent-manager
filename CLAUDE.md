@@ -85,9 +85,8 @@ Never print, log or commit tokens.
 - Apart from the task board, treat every repo as public. Before merging, check the diff for secrets, tokens,
   personal data and anything that names private infrastructure beyond what's
   already public.
-- The Section 9 agents' GitHub token still works until Petter revokes it, which is
-  only needed once Hermes is stopped. Don't widen it or make a new one without
-  Petter's OK.
+- The Section 9 agents' GitHub token still works. Petter revokes it after Hermes
+  is stopped. Don't widen it or make a new one without Petter's OK.
 - No xAI models (Petter's choice).
 - Personal Daybook content never goes to agents, model providers or a server.
 
