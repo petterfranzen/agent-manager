@@ -1,5 +1,9 @@
 # Capacity
 
+> **Retired with Section 9 on 29 December 2026** (docs/DECISIONS.md). OpenRouter
+> gets no more credit and Petter's Claude plan is now Max, so the budgets and pacing
+> rules below no longer apply. Kept in case the agents are brought back.
+
 Petter's rule (4 Nov): spend the Major's Claude Pro week wisely but fully at every
 weekly reset; use the full Hostinger capacity without tripping the throttle; use the
 OpenRouter budget fully each month. Metrics come first, forecasts and any

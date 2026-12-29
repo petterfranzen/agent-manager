@@ -2,9 +2,27 @@
 
 ## What this is for
 
-Petter runs a small fleet of AI agents on a Hostinger VPS. Claude, in Claude
-Code sessions on Petter's plan, coordinates them: it writes tasks, reviews work,
-merges, and reports. Cheap models on OpenRouter do the bulk of the work.
+Claude, in Claude Code sessions on Petter's Max plan, does the work on Petter's
+projects. One coordination session plans, reviews, merges and reports; each repo
+has its own session. Tasks are issues in the private repo `section9-hq`.
+
+```mermaid
+flowchart LR
+  P[Petter] --> C[Coordination session]
+  C -->|tasks| R[One session per repo]
+  R -->|PR| Q[Independent Claude QA]
+  Q -->|QA: pass| C
+  C -->|review + merge| G[main]
+```
+
+## Section 9 (retired 29 December 2026)
+
+Until 29 December a small fleet of AI agents on a Hostinger VPS did much of the
+work, on cheap models through OpenRouter. It gets no more work or credit
+([DECISIONS.md](DECISIONS.md)). **The containers and timers on the VPS are not
+stopped yet**; the steps go in [RUNBOOK.md](RUNBOOK.md) when they are. This
+section, "Architecture" and "Models" describe that system, so it can be brought
+back.
 
 - **Tachikoma:** board tasks on the games Switchyard and Sunhouse.
 - **Batou:** coder, Dinner planner first, then game code.
@@ -16,7 +34,7 @@ merges, and reports. Cheap models on OpenRouter do the bulk of the work.
 Names come from Section 9 in *Ghost in the Shell* (Petter is the Chief); see
 [agents/README.md](../agents/README.md).
 
-## Architecture
+## Architecture (Section 9)
 
 ```mermaid
 flowchart TD
@@ -55,7 +73,7 @@ Both servers pull; nothing pushes to them. The VPS applies agent-manager `main`
 (`vps/sync.sh`); the Hetzner VM pulls the portfolio (`deploy/vm-sync.sh`).
 Details in [RUNBOOK.md](RUNBOOK.md). flight-tracker deploys from its own repo.
 
-## Models (OpenRouter, ZDR endpoints only)
+## Models (Section 9: OpenRouter, ZDR endpoints only)
 
 | Use | Model |
 |---|---|
@@ -79,21 +97,21 @@ session titles are off.
 
 ```mermaid
 flowchart LR
-  A[Agent opens PR<br/>with screenshots] --> T[QA: build, use it<br/>on desktop and phone]
+  A[Repo session opens PR<br/>with screenshots] --> T[Independent QA: build, use it<br/>on desktop and phone]
   T -->|QA: changes needed| A
   T -->|QA: pass| M[The Major reviews<br/>CI green]
   M -->|squash-merge| G[main]
 ```
 
 The merge rules, including who may give a `QA: pass`, are in
-[../CLAUDE.md](../CLAUDE.md). What QA checks is Togusa's brief
+[../CLAUDE.md](../CLAUDE.md). What QA checks is still Togusa's old brief
 ([agents/backup-coordinator.md](../agents/backup-coordinator.md)). Screenshots
 live on per-PR `shots/...` branches, because GitHub's API can't attach images.
 
 ## Rules
 
 - **Server agents never merge.**
-- **Agents reach** `ghost-in-the-machine`, `nvim-trainer`, `portfolio`,
+- **Section 9's token reaches**, until it is revoked, `ghost-in-the-machine`, `nvim-trainer`, `portfolio`,
   `dinner-planner`, `flight-tracker` and issues in `section9-hq`, not
   agent-manager: it holds their own guardrails.
 - **Secrets never land in git.** The sandbox has no model keys; a pre-push hook
