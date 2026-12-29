@@ -8,10 +8,32 @@
 Secrets live in root-only files on the servers and in Petter's password manager.
 Nothing here is typed into chat.
 
-> **Section 9 was retired on 29 December 2026** (docs/DECISIONS.md). Its containers
-> and timers are not stopped yet. Agree the steps with Petter first, then write here
-> how it was stopped and how to bring it back. The VPS sections below still describe
-> what runs there.
+## Section 9 is mothballed
+
+Retired on 29 December 2026 (docs/DECISIONS.md). The VPS sections below describe the
+full setup, for bringing it back.
+
+- **Stopped on 29 December:** the containers `hermes`, `sandbox` and `hq`, with a stop
+  of the `section9` Docker project from Hostinger's side. Docker leaves them off after a
+  restart. `hq.sectionnine.dev` no longer answers.
+- **Off once `vps/install-units.sh` is accepted on the VPS** (`sudo
+  /opt/agent-manager/vps/sync.sh --accept`): the timers `dispatch`, `dispatch-lane1`,
+  `routines`, `health`, `hq-status`, `hq-crew`, `spend`, `cpu` and `capacity`. Their
+  issues in `section9-hq` then stop being updated.
+- **Still running:** `sync`, `sca`, `cloudflared` and `container-runtime-patch`, which
+  keep the host patched. The Sync issue reports Hermes as down and the agent timers as
+  stalled: expected.
+- **Kept:** the volumes, `/etc/section9` and the images.
+
+**Don't merge changes under `sandbox/` or `hermes/`, or to `vps/compose.yaml`:** the sync
+answers them with `docker compose up` and starts everything again. Dependabot is off for
+those folders for the same reason.
+
+**To bring it back:** put credit on OpenRouter and, if they were revoked, new keys in
+`/etc/section9`; move the timers back to the enable line in `vps/install-units.sh` and
+restore the Dependabot entries; update the pinned images first (they get no updates
+meanwhile); accept the change on the VPS; then
+`docker compose -f /opt/agent-manager/vps/compose.yaml up -d --build`.
 
 ## Setting up the VPS
 

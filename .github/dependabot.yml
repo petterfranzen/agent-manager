@@ -3,14 +3,8 @@
 # watch for these.
 version: 2
 updates:
-  - package-ecosystem: docker-compose
-    directory: /vps
-    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Stockholm }
-    cooldown: { default-days: 1 }
-  - package-ecosystem: docker
-    directory: /sandbox
-    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Stockholm }
-    cooldown: { default-days: 1 }
+  # /vps (docker-compose) and /sandbox (docker) are off while Section 9 is mothballed:
+  # merging a change there makes the VPS start its containers again (docs/RUNBOOK.md).
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

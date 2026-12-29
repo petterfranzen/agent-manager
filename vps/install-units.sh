@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install the systemd units and the apt drop-in, and enable the timers. Run as
+# Install the systemd units and the apt drop-in, enable the timers that keep the host
+# patched and in step, and switch off Section 9's own (retired 29 Dec 2026). Run as
 # root; safe to re-run. Called by install.sh, and by section9-sync when vps/systemd
 # (or vps/apt) changes.
 set -euo pipefail
@@ -20,8 +21,10 @@ done
 install -d -m 0755 /etc/apt/apt.conf.d
 install -m 0644 "$here"/apt/52section9-* /etc/apt/apt.conf.d/
 systemctl daemon-reload
-systemctl enable --now section9-dispatch.timer section9-dispatch-lane1.timer section9-routines.timer \
-  section9-sync.timer section9-health.timer \
-  section9-hq-status.timer section9-hq-crew.timer section9-spend.timer section9-cpu.timer \
-  section9-capacity.timer section9-sca.timer section9-cloudflared.timer \
+systemctl enable --now section9-sync.timer section9-sca.timer section9-cloudflared.timer \
   section9-container-runtime-patch.timer
+# Section 9 is mothballed (docs/DECISIONS.md, 29 Dec 2026): its units stay installed but
+# off. To bring it back, move these up to the enable line (docs/RUNBOOK.md).
+systemctl disable --now section9-dispatch.timer section9-dispatch-lane1.timer section9-routines.timer \
+  section9-health.timer section9-hq-status.timer section9-hq-crew.timer section9-spend.timer \
+  section9-cpu.timer section9-capacity.timer
