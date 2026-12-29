@@ -19,10 +19,9 @@ flowchart LR
 
 Until 29 December a small fleet of AI agents on a Hostinger VPS did much of the
 work, on cheap models through OpenRouter. It gets no more work or credit
-([DECISIONS.md](DECISIONS.md)). **The containers and timers on the VPS are not
-stopped yet**; the steps go in [RUNBOOK.md](RUNBOOK.md) when they are. This
-section, "Architecture" and "Models" describe that system, so it can be brought
-back.
+([DECISIONS.md](DECISIONS.md)). Its containers are stopped; what is off, what still
+runs and how to bring it back is in [RUNBOOK.md](RUNBOOK.md), "Section 9 is
+mothballed". This section, "Architecture" and "Models" describe that system.
 
 - **Tachikoma:** board tasks on the games Switchyard and Sunhouse.
 - **Batou:** coder, Dinner planner first, then game code.

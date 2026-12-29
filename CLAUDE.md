@@ -45,8 +45,8 @@ task (5th, 10:37 Swedish time) catches what slipped through (Petter, 22 Dec).
 Tasks are issues in the private repo
 `petterfranzen/section9-hq`: labels `agent:<name>`, `status:todo|working|review|done|blocked`
 and `waits:petter|major|qa|agent|task` (who the task waits on). Claude's tasks are
-`agent:major`. Until Hermes is stopped on the VPS, its dispatcher still acts on
-`status:todo` and `status:working`, so don't use those two. Use REST (`gh api`); GraphQL is
+`agent:major`. Until the agent timers are off on the VPS (docs/RUNBOOK.md), its
+dispatcher still blocks `status:todo` and `status:working`, so don't use those two. Use REST (`gh api`); GraphQL is
 blocked. Attach the repo with `add_repo` (access push) if the session lacks it.
 Never print, log or commit tokens.
 
@@ -85,7 +85,7 @@ Never print, log or commit tokens.
 - Apart from the task board, treat every repo as public. Before merging, check the diff for secrets, tokens,
   personal data and anything that names private infrastructure beyond what's
   already public.
-- The Section 9 agents' GitHub token still works. Petter revokes it after Hermes
+- The Section 9 agents' GitHub token still works. Petter revokes it now that Hermes
   is stopped. Don't widen it or make a new one without Petter's OK.
 - No xAI models (Petter's choice).
 - Personal Daybook content never goes to agents, model providers or a server.
@@ -94,5 +94,7 @@ Never print, log or commit tokens.
 - Work on a branch and open a PR; `main` has no deploy hook, but the VPS and
   the Hetzner VM pull from it.
 - Pin images by digest and tools by version, each at least 24 h old.
+- Don't merge changes under `sandbox/` or `hermes/`, or to `vps/compose.yaml`: the VPS
+  would start the mothballed agents again (docs/RUNBOOK.md).
 - CI checks secrets, compose config, digest pinning, the no-xAI rule, and
   smoke-tests the sandbox image. Keep it green.

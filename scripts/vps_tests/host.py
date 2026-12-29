@@ -66,11 +66,28 @@ class TestInstall(unittest.TestCase):
         # ... after the secrets check (which only requires the file to exist), before compose up
         self.assertLess(text.index("0644"), text.index("docker compose"))
 
-    def test_install_enables_every_timer_through_install_units(self):
+    def test_install_units_names_every_timer(self):
         self.assertIn("install-units.sh", (ROOT / "vps" / "install.sh").read_text())
         units = (ROOT / "vps" / "install-units.sh").read_text()
         for timer in (ROOT / "vps" / "systemd").glob("*.timer"):
             self.assertIn(timer.name, units)
+
+    def test_install_units_enables_the_host_timers_and_switches_section_9_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            for name in ("systemctl", "install", "rm"):
+                (t / name).write_text(f'#!/bin/sh\necho "{name} $*" >>"{t}/calls"\n')
+                (t / name).chmod(0o755)
+            env = {**os.environ, "PATH": f"{t}:{os.environ['PATH']}", "S9_UNIT_DIR": str(t / "units")}
+            p = subprocess.run(["bash", str(ROOT / "vps" / "install-units.sh")], env=env, capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            calls = (t / "calls").read_text().splitlines()
+        def timers(verb):
+            return {w for c in calls if c.startswith(f"systemctl {verb} --now ") for w in c.split() if w.endswith(".timer")}
+        on = {f"section9-{n}.timer" for n in ("sync", "cloudflared", "container-runtime-patch")}
+        every = {p.name for p in (ROOT / "vps" / "systemd").glob("*.timer")}
+        self.assertEqual(timers("enable"), on)
+        self.assertEqual(timers("disable") & every, every - on)
 
 
 class TestCloudflaredPatch(unittest.TestCase):
