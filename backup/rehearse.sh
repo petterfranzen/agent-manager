@@ -301,14 +301,27 @@ chown root "$db"; chmod 600 "$db"
 no_ "the database in use has the wrong owner" "could not check the database in use. That does not mean it is damaged" putback "$copy"
 if grep -q 'mv -T' "$T/out"; then bad "it says to move a healthy database"; fi
 chown flighttracker "$db"
-for error in "database or disk is full (13)" "database is locked (5)"; do
+for error in "Error: database or disk is full (13)" "Error: database is locked (5)" ""; do
   mv "$T/bin/runuser" "$T/runuser"
-  printf '#!/bin/sh\necho "Error: %s" >&2\nexit 1\n' "$error" >"$T/bin/runuser"; chmod +x "$T/bin/runuser"
-  no_ "sqlite says: $error" "could not check the database in use.*" putback "$copy"
+  printf '#!/bin/sh\necho "%s" >&2\n[ -z "%s" ]\n' "$error" "$error" >"$T/bin/runuser"; chmod +x "$T/bin/runuser"
+  no_ "sqlite says: ${error:-nothing at all, and that all is well}" "could not check the database in use.*" putback "$copy"
   mv "$T/runuser" "$T/bin/runuser"
   if grep -q 'mv -T' "$T/out"; then bad "it says to move a healthy database"; fi
 done
 yes_ "and then it works again" putback "$copy"
+# A disk that is really full.
+is="$(lists "$db")"
+mkdir "$T/full" && mount -t tmpfs -o size=64k,mode=1777 tmpfs "$T/full"
+head -c 1000000 /dev/zero >"$T/full/filler" 2>/dev/null || true
+no_ "the disk is full" "nothing was changed|nothing done" env TMPDIR="$T/full" ./putback-flight-tracker.sh "$first"
+umount "$T/full"
+if grep -q 'mv -T\|is damaged' "$T/out"; then cat "$T/out" >&2; bad "it calls a healthy database damaged"; fi
+[ "$is" = "$(lists "$db")" ] || bad "something was changed"
+# Many saved files.
+for i in {1..400}; do : >"/root/flight-before-$(date -u +%Y%m%dT%H%M%S)-many$i.sqlite3"; done
+yes_ "put back with hundreds of saved files" putback "$copy"
+said "To undo: sudo "
+rm -f /root/flight-before-*-many*
 
 # The database in use is damaged: the command it prints, twice, then again.
 dd if=/dev/zero of="$db" bs=1024 seek=4 count=40 conv=notrunc status=none
@@ -356,10 +369,10 @@ grep -q 'timeout 5m head' /usr/local/sbin/backup-receive || bad "the new version
 # Fourteen are kept.
 first="$(basename "$(newest flight-tracker)")"; first="${first:10}"
 while [ "$(count flight-tracker)" -lt 14 ]; do a_day_later; sleep 1; offsite-backup.sh one flight-tracker >/dev/null; done
-find "$files/flight-tracker" -name "*$first" | grep -q . || bad "14 with the first expected"
+[ -n "$(find "$files/flight-tracker" -name "*$first")" ] || bad "14 with the first expected"
 for _ in 1 2; do a_day_later; sleep 1; offsite-backup.sh one flight-tracker >/dev/null; done
 [ "$(count flight-tracker)" = 14 ] || bad "14 expected"
-if find "$files/flight-tracker" -name "*$first" | grep -q .; then bad "the first should be gone"; fi
+[ -z "$(find "$files/flight-tracker" -name "*$first")" ] || bad "the first should be gone"
 ok "the newest 14 are kept, the oldest goes"
 
 # A backup that succeeded only yesterday evening does not make tonight's skip.
