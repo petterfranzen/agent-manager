@@ -56,7 +56,7 @@ Never print, log or commit tokens.
   him a summary after each flight-tracker deploy).
 - `nvim-trainer` and `dinner-planner` are ordinary apps, not in production: merge
   anything there after your review and a valid `QA: pass` (Petter, 12 Nov). nvim-trainer
-  now has CI too: it must be green. `portfolio` too (Petter, 16 Nov): it
+  now has CI too: it must be green. `gear-adviser` works the same way (Petter, 30 Dec). `portfolio` too (Petter, 16 Nov): it
   deploys on merge, so send Petter a summary after each portfolio merge.
 - No PR merges without a `QA: pass` comment, posted after the PR's last push, from an
   independent Claude reviewer that did not write it (Petter, 1 Dec: "use another
