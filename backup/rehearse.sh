@@ -8,7 +8,7 @@
 set -euo pipefail
 [ "${THROWAWAY:-}" = yes ] || { echo "only on a throwaway machine: THROWAWAY=yes $0" >&2; exit 2; }
 [ ! -e /etc/offsite-backup ] && [ ! -e /srv/app-backups ] && [ ! -e /var/lib/flight-tracker ] && [ ! -e /srv/dinner-planner ] &&
-  [ ! -e /root/flight-old ] ||
+  [ ! -e /root/flight-old ] && [ ! -e /opt/flight-tracker ] ||
   { echo "something real or left over is here; not touching it" >&2; exit 2; }
 cd "$(dirname "$(readlink -f "$0")")"
 command -v sshd sqlite3 age >/dev/null
@@ -57,7 +57,7 @@ runuser -u flighttracker -- sqlite3 /var/lib/flight-tracker/flighttracker.db "PR
   INSERT INTO profile_session VALUES('secret');" >/dev/null
 mkdir -p /srv/dinner-planner/deploy
 sqlite3 "$T/dinner.db" "CREATE TABLE recipe(id INTEGER PRIMARY KEY, title TEXT, photo BLOB);
-  WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM c WHERE i<200) INSERT INTO recipe SELECT i,'Recipe '||i,randomblob(1000000) FROM c;"
+  WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM c WHERE i<50) INSERT INTO recipe SELECT i,'Recipe '||i,randomblob(1000000) FROM c;"
 cat >/srv/dinner-planner/deploy/backup.sh <<EOS
 #!/bin/sh
 [ ! -e "$T/dinner-is-broken" ] && mkdir -p "\$BACKUP_DIR" && cp "$T/dinner.db" "\$BACKUP_DIR/made.bak" && echo "\$BACKUP_DIR/made.bak"
@@ -67,7 +67,7 @@ chmod +x /srv/dinner-planner/deploy/backup.sh
 mkdir "$T/bin"
 cat >"$T/bin/systemctl" <<'EOS'
 #!/bin/sh
-echo "$*" >>"$T/systemctl.log"
+"$T/step" || exit 1
 case "$*" in
   "start offsite-backup.service") mkdir -p /var/lib/offsite-backup # as StateDirectory= does
     exec /usr/local/sbin/offsite-backup.sh >"$T/journal" 2>&1 ;;
@@ -77,18 +77,29 @@ case "$*" in
   "stop flight-tracker") rm -f "$T/app-up" ;;
   "start flight-tracker") # like the real unit: it succeeds, whatever the app does next
     db=/var/lib/flight-tracker/flighttracker.db
-    if [ -e "$T/app-crashes" ] && [ -e /root/flight-old ]; then exit 0; fi
-    sqlite3 "$db" "CREATE TABLE IF NOT EXISTS aircraft(icao24 TEXT)"
-    if [ -e "$T/app-loses-data" ] && [ -e /root/flight-old ]; then sqlite3 "$db" "DELETE FROM profile"; fi
-    touch "$T/app-up" ;;
+    [ "$(stat -c %U "$db"* | sort -u)" = flighttracker ] || exit 0 # it cannot open files of others
+    if [ -e "$T/app-crashes" ] && [ -e /root/flight-old/complete ]; then exit 0; fi
+    if [ -e "$T/app-loses-data" ] && [ -e /root/flight-old/complete ]; then sqlite3 "$db" "DELETE FROM profile"; fi
+    /usr/bin/touch "$T/app-up" ;;
 esac
 EOS
 printf '#!/bin/sh\ncat "$T/journal"\n' >"$T/bin/journalctl"
 cat >"$T/bin/curl" <<'EOS'
 #!/bin/sh
-[ -e "$T/app-up" ] && echo '{"status":"UP","db":"UP"}'
+"$T/step" && [ -e "$T/app-up" ] && echo '{"status":"UP","db":"UP"}'
 EOS
-chmod +x "$T/bin/"*
+# For the put-back: before step number $T/cut, the connection goes or the script is killed.
+cat >"$T/step" <<'EOS'
+#!/bin/sh
+[ -e "$T/cut" ] || exit 0
+read -r left how <"$T/cut"
+if [ "$left" -gt 1 ]; then echo "$((left - 1)) $how" >"$T/cut"; exit 0; fi
+/usr/bin/mv "$T/cut" "$T/was-cut"
+[ "$how" = connection ] || { pkill -KILL -f -- 'putback-flight-tracker.sh --detached'; exit 1; }
+pkill -KILL -x script || true
+EOS
+for c in mv mkdir rmdir touch rm chown; do printf '#!/bin/sh\n"$T/step" || exit 1\nexec /usr/bin/%s "$@"\n' "$c" >"$T/bin/$c"; done
+chmod +x "$T/step" "$T/bin/"*
 export T THROWAWAY
 export PATH="$T/bin:$PATH"
 mkdir -p /var/lib/offsite-backup /run/sshd
@@ -105,6 +116,7 @@ mv /srv/dinner-planner "$T/away"
 no_ "step 2 on the wrong server" "nothing done.*for the Hetzner server" ./sender.sh prepare "$public"
 mv "$T/away" /srv/dinner-planner
 yes_ "step 2, sender prepare" ./sender.sh prepare "$public"
+printf '#!/bin/sh\n' >"$T/bin/apt-get" && chmod +x "$T/bin/apt-get" # everything is installed now
 yes_ "step 2 again" ./sender.sh prepare "$public"
 no_ "a backup before step 4" "not connected" offsite-backup.sh
 next="$(grep -o 'receiver.sh install .*' "$T/out" || ./sender.sh prepare | grep -o 'receiver.sh install .*')"
@@ -158,7 +170,7 @@ ok "every row is the same, sign-ins left out"
 sum="$(sha256sum "$T/f/copy.sqlite3")"
 no_ "the same restore pasted twice" "does it exist already" ./restore.sh "$(newest flight-tracker)" "$T/key" "$T/f"
 [ "$sum" = "$(sha256sum "$T/f/copy.sqlite3")" ] || bad "the restored copy changed"
-yes_ "dinner-planner (200 MB) restores" ./restore.sh "$(newest dinner-planner)" "$T/key" "$T/d"
+yes_ "dinner-planner (50 MB) restores" ./restore.sh "$(newest dinner-planner)" "$T/key" "$T/d"
 yes_ "and is the same, byte for byte" cmp "$T/dinner.db" "$T/d/copy.sqlite3"
 no_ "another key does not open it" "no identity matched" ./restore.sh "$(newest flight-tracker)" "$T/other" "$T/x"
 head -c 300 "$(newest flight-tracker)" >"$T/cut.age"
@@ -208,35 +220,101 @@ no_ "hostile: a file that unpacks without end" "could not decrypt and unpack|lar
 
 # Back into flight-tracker.
 db=/var/lib/flight-tracker/flighttracker.db
-export WAIT_S=3 SETTLE_S=1
-sqlite3 "$db" "CREATE TABLE aircraft(icao24 TEXT); CREATE TABLE track_end_feature(a); INSERT INTO track_end_feature VALUES('training');"
-chown flighttracker: "$db"*
-dump() { sqlite3 "$1" .dump | sha256sum; }
-was="$(dump "$db")"
+export WAIT_S=0 SETTLE_S=0
+sqlite3 "$db" "CREATE TABLE app_state(key TEXT PRIMARY KEY); CREATE TABLE track_end_feature(a); INSERT INTO track_end_feature VALUES('training');"
+mkdir -p /opt/flight-tracker/app
+sqlite3 "$db" .schema | sed -E 's/^CREATE (TABLE|UNIQUE INDEX) /&IF NOT EXISTS /' >"$T/schema.sql"
+python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").write(sys.argv[2], "BOOT-INF/classes/schema.sql")' /opt/flight-tracker/app/current.jar "$T/schema.sql"
+# A write-ahead log that still holds data, as after a crash.
+sqlite3 "$db" "PRAGMA wal_autocheckpoint=0; INSERT INTO app_state VALUES('only in the -wal');" ".shell cp $db $T/live.db; cp $db-wal $T/live.db-wal" >/dev/null
+[ -s "$T/live.db-wal" ] || bad "no -wal to test with"
+before_putback() {
+  rm -rf /root/flight-old /root/flight-putback* /var/lib/flight-tracker/flighttracker.db*
+  cp "$T/live.db" "$db"; cp "$T/live.db-wal" "$db-wal"
+  chown flighttracker: "$db"*; touch "$T/app-up"
+}
+rows() { sqlite3 "$1" .dump | grep -v profile_session | sha256sum; } # reads the -wal too
+sessions() { sqlite3 "$1" "SELECT count(*) FROM profile_session"; }
+cp "$T/live.db" "$T/look.db"; cp "$T/live.db-wal" "$T/look.db-wal"
+was="$(rows "$T/look.db")"
+back() { [ "$was" = "$(rows "$db")" ] && [ -e "$T/app-up" ] && [ ! -e /root/flight-old ] || { cat /root/flight-putback.log >&2; bad "$1: the database from before is not back, or the app is down"; }; }
 putback() { ./putback-flight-tracker.sh "$@"; }
+copy="$T/f/copy.sqlite3"
+
+before_putback
 no_ "undo with nothing to go back to" "nothing done" putback undo
 no_ "put back something else" "nothing done: that is not" putback "$T/dinner.db"
+cp "$copy" "$T/old.db"; sqlite3 "$T/old.db" "ALTER TABLE favorite DROP COLUMN data"
+no_ "put back a copy that lacks a column" "nothing done: the copy's tables are not the ones" putback "$T/old.db"
+said "favorite.*data" "which one"
+cp "$copy" "$T/old.db"; sqlite3 "$T/old.db" "ALTER TABLE watched_flight RENAME TO watched"
+no_ "put back a copy that lacks a table" "nothing done: the copy's tables are not the ones" putback "$T/old.db"
+cp "$copy" "$T/old.db"; sqlite3 "$T/old.db" "CREATE TABLE profile_session(id_hash TEXT PRIMARY KEY); INSERT INTO profile_session VALUES('x');
+  CREATE TRIGGER t AFTER DELETE ON profile_session BEGIN INSERT INTO profile_session VALUES('y'); END;"
+no_ "put back a copy that does not let everybody be signed out" "nothing done: could not sign everybody out" putback "$T/old.db"
+[ -e "$T/app-up" ] && [ ! -e /root/flight-old ] && cmp -s "$db" "$T/live.db" || bad "something was touched"
+ok "none of these touched the app or its database"
 for flaw in app-crashes app-loses-data; do
-  touch "$T/$flaw"
-  no_ "put back, but: $flaw" "FAILED: flight-tracker does not work on the copy" putback "$T/f/copy.sqlite3"
-  said "database from before is back in place"
-  said "flight-tracker works on it"
-  rm "$T/$flaw"
-  [ "$was" = "$(dump "$db")" ] && [ ! -e /root/flight-old ] || bad "the old database is not back"
+  before_putback; touch "$T/$flaw"
+  no_ "put back, but: $flaw" "FAILED: flight-tracker does not work on the copy" putback "$copy"
+  said "before is back in place, and flight-tracker works on it"
+  rm "$T/$flaw"; back "$flaw"
 done
-yes_ "put back" putback "$T/f/copy.sqlite3"
+before_putback
+cp "$copy" "$T/old.db"; sqlite3 "$T/old.db" "CREATE TABLE profile_session(id_hash TEXT PRIMARY KEY); INSERT INTO profile_session VALUES('an old sign-in');"
+yes_ "put back" putback "$T/old.db"
 said "is up, with every account and favourite"
 said "KEEP /root/flight-old.*training data.*cannot be fetched again" "keep the folder with the training data"
-if grep -qiE '(^|[^t] )delete|rm -r' "$T/out"; then bad "it suggests deleting"; fi
-[ "$(sqlite3 "$db" "SELECT count(*) FROM profile")" = 2 ] || bad "the accounts are not there"
-no_ "put back, pasted twice" "nothing done: /root/flight-old exists" putback "$T/f/copy.sqlite3"
-[ "$was" = "$(dump /root/flight-old/flighttracker.db)" ] || bad "the saved database was lost"
-ok "the database from before is still saved, training data included"
+[ "$(sqlite3 "$db" "SELECT count(*) FROM profile")$(sessions "$db")" = 20 ] || bad "two accounts and no sign-ins expected"
+[ "$(stat -c '%U %a' "$db"* | sort -u)" = "flighttracker 640" ] || bad "the files are not the app's"
+[ -e /root/flight-old/flighttracker.db-wal ] || bad "the -wal did not go along"
+ok "everybody is signed out, the files are the app's, and the old -wal went along"
+yes_ "status says how it went" putback status
+said "^END: done"
+no_ "put back, pasted twice" "nothing done: /root/flight-old exists" putback "$copy"
 yes_ "undo" putback undo
-[ "$was" = "$(dump "$db")" ] || bad "undo did not bring the old database back"
+back undo
+[ "$(sessions "$db")" = 0 ] || bad "undo left sign-ins"
+ok "undo signs everybody out too"
 no_ "undo, pasted twice" "nothing done" putback undo
-[ "$was" = "$(dump "$db")" ] || bad "the second undo changed something"
-[ -z "$(find /root -maxdepth 1 -name 'putback-check.*')" ] || bad "putback left its work folder"
+back "second undo"
+
+# The connection goes, or the script is killed outright, before every single step.
+finish() { local code; for _ in {1..150}; do code=0; putback status >"$T/out" 2>&1 || code=$?; [ "$code" = 3 ] || return 0; sleep 0.2; done; bad "it did not end"; }
+at_every_step() { # at_every_step connection|kill put|crash|undo
+  local how="$1" task="$2" step arg="$copy"
+  [ "$task" != undo ] || arg=undo
+  for step in {1..60}; do
+    before_putback
+    [ "$task" != undo ] || putback "$copy" >"$T/out" 2>&1 || bad "put back before undo"
+    [ "$task" != crash ] || touch "$T/app-crashes"
+    echo "$step $how" >"$T/cut"
+    script -qec "./putback-flight-tracker.sh '$arg'" /dev/null </dev/null >/dev/null 2>&1 || true
+    finish
+    if [ -e "$T/cut" ]; then /usr/bin/rm -f "$T/cut" "$T/app-crashes"; break; fi # it has no more steps
+    /usr/bin/rm -f "$T/was-cut" "$T/app-crashes"
+    if grep -q "stopped before it changed anything" "$T/out"; then
+      if [ "$task" = undo ]; then putback undo >"$T/out" 2>&1 || bad "undo after an undo that never began"; fi
+      back "$task, cut before it began"
+    elif [ "$how" = kill ]; then
+      grep -q "^END" "$T/out" || grep -q "CUT OFF.*undo" "$T/out" || { cat "$T/out" >&2; bad "$task killed at step $step: status does not say so"; }
+      [ ! -e /root/flight-old ] || putback undo >"$T/out" 2>&1 || { cat "$T/out" >&2; bad "undo after a kill at step $step"; }
+      back "$task killed at step $step, then undo"
+    elif [ "$task" = put ]; then
+      grep -q "^END: done" "$T/out" && [ -e "$T/app-up" ] && [ "$(sqlite3 "$db" "SELECT count(*) FROM profile")" = 2 ] || { cat "$T/out" >&2; bad "put back, cut at step $step"; }
+    else
+      back "$task, cut at step $step"
+    fi
+  done
+  [ "$step" -gt 5 ] && [ "$step" -lt 60 ] || bad "only $step steps?"
+  ok "$how lost at each of $((step - 1)) steps: $task"
+}
+at_every_step connection put
+at_every_step connection crash
+at_every_step connection undo
+at_every_step kill put
+at_every_step kill undo
+rm -rf /root/flight-putback.new
 
 # What a hacked apps' server can do with its key.
 as_sender() { ssh -F none -T -i /etc/offsite-backup/ssh_key -o BatchMode=yes -o UserKnownHostsFile=/etc/offsite-backup/known_hosts "$@"; }

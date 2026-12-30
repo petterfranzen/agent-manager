@@ -288,6 +288,7 @@ set up yet (30 December 2026).
   `sudo /opt/agent-manager/backup/receiver.sh install` on the VPS, without a key, to put
   the new version in use. Nothing is sent; run `status` the morning after.
 - **Open one:** `restore.sh`, on Petter's computer. Its header says how to put a copy back.
+  `putback-flight-tracker.sh status` says how a put-back went, `undo` goes back.
   After a put-back, keep `/root/flight-old` on the VM: backups leave out the landing
   model's training data, so it is then only there and cannot be fetched again.
 - **Nobody is told yet when backups stop.** flight-tracker's health answer must first show
