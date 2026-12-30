@@ -277,20 +277,25 @@ set up yet (30 December 2026).
 - **What:** every night the Hetzner VM copies flight-tracker's accounts, favourites and
   watched flights, and all of dinner-planner. It checks each copy, encrypts it with age
   and sends it over SSH to the VPS, which keeps the newest 14 per app.
-- **Who can do what:** the VM's key can only hand in a file, at most one per app every
-  20 hours (`receive.sh`, a forced command). It cannot list, read or delete. The VPS has
+- **Who can do what:** the VM's key can only hand in a file, at most one per app per UTC
+  day (`receive.sh`, a forced command). It cannot list, read or delete. The VPS has
   no way in to the VM. The private key is only in Petter's password manager.
 - **Set up:** `sender.sh prepare` on the VM, then the command it prints on the VPS
   (`receiver.sh install`), then the one that prints on the VM (`sender.sh connect`).
 - **Undo:** `sender.sh remove` and `receiver.sh remove`; the copies stay.
-- **After a change in `backup/`:** the syncs only update the checkout. Run `prepare` and
-  `connect`, or `install`, again to put the new version in use.
+- **After a change in `backup/`:** the syncs only update the checkout. Run
+  `sudo /opt/agent-manager/backup/sender.sh prepare` on the VM, or
+  `sudo /opt/agent-manager/backup/receiver.sh install` on the VPS, without a key, to put
+  the new version in use. Nothing is sent; run `status` the morning after.
 - **Open one:** `restore.sh`, on Petter's computer. Its header says how to put a copy back.
+- **Nobody is told yet when backups stop.** flight-tracker's health answer must first show
+  `/var/lib/offsite-backup/status.json`, and the daily check-in must flag over 36 hours.
+  Until then, only `status` shows it.
 
 ```bash
-offsite-backup.sh status                      # on the VM: age of each last backup, fails over 36 h
-journalctl -u offsite-backup -n 30            # on the VM: what went wrong
-sudo ls -l /srv/app-backups/files/*           # on the VPS: the copies
+sudo offsite-backup.sh status                 # on the VM: age of each last backup, fails over 36 h
+sudo journalctl -u offsite-backup -n 30       # on the VM: what went wrong
+sudo ls -lR /srv/app-backups/files            # on the VPS: the copies
 ```
 
 If the VPS is retired, the backups end with it: set up another place first.
