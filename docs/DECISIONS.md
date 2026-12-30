@@ -215,3 +215,5 @@ Older entries mention Paperclip, which the `section9-hq` board replaced on
 | 2026-12-30 | The portfolio page has no note about simulated traffic and no pause button. | Petter, 30 Dec: "No need to have "simulated traffic" notes or switch". |
 | 2026-12-30 | Switchyard's waves follow each other without a stop; the stop between yards stays. | Petter, 30 Dec: "it shouldn't pause between waves". |
 | 2026-12-30 | Lantern Moss grows into an exploration RPG, The Long Dusk, told with little text. | Petter, 30 Dec: "make it into an rpg exploration", then "less is more. Think Ori." |
+| 2026-12-30 | The coordinator merges in the private repo `gear-adviser` after an independent review and green CI, without asking each time. | Petter, 30 Dec: "1 yes", asked "May I merge in `gear-adviser` after an independent review and green checks?" |
+| 2026-12-30 | Encrypted nightly backups of flight-tracker's accounts and all of dinner-planner go to the Hostinger VPS, and to that one place only. Replaces the Backblaze plan. | Petter, 30 Dec: "Use the hostinger server for backups. Only one is required as it is not sensitive." |
