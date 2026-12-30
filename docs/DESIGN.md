@@ -68,9 +68,15 @@ turns it on (docs/CAPACITY.md).
 
 ## Deploys
 
-Both servers pull; nothing pushes to them. The VPS applies agent-manager `main`
+Both servers pull their code; nothing deploys to them from outside. The VPS applies agent-manager `main`
 (`vps/sync.sh`); the Hetzner VM pulls the portfolio (`deploy/vm-sync.sh`).
 Details in [RUNBOOK.md](RUNBOOK.md). flight-tracker deploys from its own repo.
+
+## Backups
+
+Once set up, the Hetzner VM sends a nightly encrypted copy of flight-tracker's accounts
+and lists and of dinner-planner to the VPS, with a key that can only add a file
+(`backup/`, [RUNBOOK.md](RUNBOOK.md#backups-of-the-apps)).
 
 ## Models (Section 9: OpenRouter, ZDR endpoints only)
 

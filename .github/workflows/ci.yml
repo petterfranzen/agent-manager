@@ -174,6 +174,17 @@ jobs:
           # verify checks that ExecStart exists, so put the script where the unit expects it.
           sudo install -m 0755 deploy/vm-sync.sh /usr/local/sbin/agent-manager-sync
           systemd-analyze verify deploy/agent-manager-sync.service deploy/agent-manager-sync.timer
+      - name: "Backups: shellcheck, units, and the whole route on made-up data"
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          shellcheck backup/*.sh
+          sudo install -m 0755 backup/offsite-backup.sh /usr/local/sbin/offsite-backup.sh
+          systemd-analyze verify backup/offsite-backup.service backup/offsite-backup.timer
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends age sqlite3 openssh-server openssh-client
+          sudo systemctl stop ssh.socket ssh.service || true # the rehearsal starts its own
+          sudo THROWAWAY=yes backup/rehearse.sh
 
   sandbox:
     name: Sandbox image smoke test

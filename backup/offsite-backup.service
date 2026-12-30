@@ -1,0 +1,27 @@
+[Unit]
+Description=Off-server backup of flight-tracker and dinner-planner
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/offsite-backup.sh
+StateDirectory=offsite-backup
+StateDirectoryMode=0755
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=512M
+
+# Root, because dinner-planner's backup needs Docker.
+NoNewPrivileges=yes
+ProtectSystem=strict
+# SQLite needs its -shm file next to the live database, also to read.
+ReadWritePaths=/var/lib/flight-tracker
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes

@@ -2,7 +2,7 @@
 
 | Server | Runs | Updated by |
 |---|---|---|
-| Hostinger VPS | Section 9: Hermes, the sandbox, the `hq` pages (`vps/compose.yaml`), and the `section9-*` timers | `section9-sync`, from this repo's `main` |
+| Hostinger VPS | Section 9: Hermes, the sandbox, the `hq` pages (`vps/compose.yaml`), and the `section9-*` timers; once set up, it keeps the apps' backups | `section9-sync`, from this repo's `main` |
 | Hetzner VM | flight-tracker (its own repo and deploy) and the portfolio | `agent-manager-sync` for the portfolio |
 
 Secrets live in root-only files on the servers and in Petter's password manager.
@@ -268,6 +268,40 @@ ssh -L 8090:localhost:8090 <vps>     # from your computer: view the crew page
 - **Memory or disk tight:** `docker stats --no-stream`, `docker system df`.
 - **Stop everything:**
   `systemctl disable --now section9-dispatch.timer section9-dispatch-lane1.timer section9-routines.timer`.
+
+## Backups of the apps
+
+Scripts in `backup/`; Petter's steps are on the private board (section9-hq #647). Not
+set up yet (30 December 2026).
+
+- **What:** every night the Hetzner VM copies flight-tracker's accounts, favourites and
+  watched flights, and all of dinner-planner. It checks each copy, encrypts it with age
+  and sends it over SSH to the VPS, which keeps the newest 14 per app.
+- **Who can do what:** the VM's key can only hand in a file, at most one per app per UTC
+  day (`receive.sh`, a forced command). It cannot list, read or delete. The VPS has
+  no way in to the VM. The private key is only in Petter's password manager.
+- **Set up:** `sender.sh prepare` on the VM, then the command it prints on the VPS
+  (`receiver.sh install`), then the one that prints on the VM (`sender.sh connect`).
+- **Undo:** `sender.sh remove` and `receiver.sh remove`; the copies stay.
+- **After a change in `backup/`:** the syncs only update the checkout. Run
+  `sudo /opt/agent-manager/backup/sender.sh prepare` on the VM, or
+  `sudo /opt/agent-manager/backup/receiver.sh install` on the VPS, without a key, to put
+  the new version in use. Nothing is sent; run `status` the morning after.
+- **Open one:** `restore.sh`, on Petter's computer. Its header says how to put a copy back.
+  For flight-tracker that is `putback-flight-tracker.sh`: it replaces the accounts and
+  lists in the running app's database in one transaction, signs everybody out, and saves
+  what was there first in `/root/flight-before-<time>.sqlite3`, which goes back the same way.
+- **Nobody is told yet when backups stop.** flight-tracker's health answer must first show
+  `/var/lib/offsite-backup/status.json`, and the daily check-in must flag over 36 hours.
+  Until then, only `status` shows it.
+
+```bash
+sudo offsite-backup.sh status                 # on the VM: age of each last backup, fails over 36 h
+sudo journalctl -u offsite-backup -n 30       # on the VM: what went wrong
+sudo ls -lR /srv/app-backups/files            # on the VPS: the copies
+```
+
+If the VPS is retired, the backups end with it: set up another place first.
 
 ## What the Hetzner VM runs now
 
