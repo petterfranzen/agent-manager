@@ -29,6 +29,9 @@ die() { echo "restore: $*" >&2; exit 1; }
 source="$1" key="$2" folder="$3"
 [ -f "$key" ] || die "no key file: $key"
 key="$(readlink -f -- "$key")"
+# age-keygen makes it private; an editor does not.
+[ $((8#$(stat -c %a -- "$key") & 8#77)) -eq 0 ] ||
+  die "nothing done: others on this computer can read the key file. Run this, then try again: chmod 600 $(printf %q "$key")"
 
 app=""
 if [[ "$source" =~ ^([A-Za-z0-9_][A-Za-z0-9_.-]*@[A-Za-z0-9][A-Za-z0-9.-]*):(flight-tracker|dinner-planner)$ ]]; then

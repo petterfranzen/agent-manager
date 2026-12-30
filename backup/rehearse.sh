@@ -2,7 +2,7 @@
 # The whole route on made-up data, both servers played by one throwaway Ubuntu
 # machine or container (it installs users, files and an SSH server). Never run it
 # on a real server. As root: THROWAWAY=yes ./rehearse.sh
-# Stand-ins: systemctl and journalctl, dinner-planner's backup.sh (the real one
+# Stand-ins: systemctl, journalctl and the running flight-tracker (curl), dinner-planner's backup.sh (the real one
 # needs Docker), and for one check the ssh that restore.sh calls.
 # shellcheck disable=SC2015,SC2016 # "A && B || bad": bad always exits; the stand-ins expand $T themselves
 set -euo pipefail
@@ -74,10 +74,20 @@ case "$*" in
   "enable --now offsite-backup.timer") touch "$T/timer" ;;
   "disable --now offsite-backup.timer") rm -f "$T/timer" ;;
   "is-enabled --quiet offsite-backup.timer") [ -e "$T/timer" ] ;;
-  "start flight-tracker") [ ! -e "$T/app-is-broken" ] ;;
+  "stop flight-tracker") rm -f "$T/app-up" ;;
+  "start flight-tracker") # like the real unit: it succeeds, whatever the app does next
+    db=/var/lib/flight-tracker/flighttracker.db
+    if [ -e "$T/app-crashes" ] && [ -e /root/flight-old ]; then exit 0; fi
+    sqlite3 "$db" "CREATE TABLE IF NOT EXISTS aircraft(icao24 TEXT)"
+    if [ -e "$T/app-loses-data" ] && [ -e /root/flight-old ]; then sqlite3 "$db" "DELETE FROM profile"; fi
+    touch "$T/app-up" ;;
 esac
 EOS
 printf '#!/bin/sh\ncat "$T/journal"\n' >"$T/bin/journalctl"
+cat >"$T/bin/curl" <<'EOS'
+#!/bin/sh
+[ -e "$T/app-up" ] && echo '{"status":"UP","db":"UP"}'
+EOS
 chmod +x "$T/bin/"*
 export T THROWAWAY
 export PATH="$T/bin:$PATH"
@@ -153,6 +163,11 @@ yes_ "and is the same, byte for byte" cmp "$T/dinner.db" "$T/d/copy.sqlite3"
 no_ "another key does not open it" "no identity matched" ./restore.sh "$(newest flight-tracker)" "$T/other" "$T/x"
 head -c 300 "$(newest flight-tracker)" >"$T/cut.age"
 no_ "a cut-off file is refused" "could not decrypt" ./restore.sh "$T/cut.age" "$T/key" "$T/x"
+cp "$T/key" "$T/typed key"; chmod 644 "$T/typed key"
+no_ "a key file that others can read" "nothing done.*chmod 600 .*typed" ./restore.sh "$(newest flight-tracker)" "$T/typed key" "$T/x"
+fix="$(sed -n 's/.*try again: \(chmod 600 .*\)/\1/p' "$T/out")"
+yes_ "the command it prints" bash -c "$fix"
+yes_ "and then it opens" ./restore.sh "$(newest flight-tracker)" "$T/typed key" "$T/typed"
 mkdir "$T/sshbin"
 printf '#!/bin/sh\n[ "$1 $2" = "-n root@backup.example" ] && exec sh -c "$3" </dev/null\n' >"$T/sshbin/ssh"
 chmod +x "$T/sshbin/ssh"
@@ -193,16 +208,35 @@ no_ "hostile: a file that unpacks without end" "could not decrypt and unpack|lar
 
 # Back into flight-tracker.
 db=/var/lib/flight-tracker/flighttracker.db
-was="$(sqlite3 "$db" .dump | sha256sum)"
-touch "$T/app-is-broken"
-no_ "put back, but the app does not start" "from before is back in place" ./putback-flight-tracker.sh "$T/f/copy.sqlite3"
-rm "$T/app-is-broken"
-[ "$was" = "$(sqlite3 "$db" .dump | sha256sum)" ] || bad "the old database is not back"
-yes_ "put back" ./putback-flight-tracker.sh "$T/f/copy.sqlite3"
-yes_ "the app has the copy" cmp "$db" "$T/f/copy.sqlite3"
-no_ "put back, pasted twice" "nothing done: /root/flight-old exists" ./putback-flight-tracker.sh "$T/f/copy.sqlite3"
-[ "$was" = "$(sqlite3 /root/flight-old/flighttracker.db .dump | sha256sum)" ] || bad "the saved database was lost"
-ok "the database from before is still saved"
+export WAIT_S=3 SETTLE_S=1
+sqlite3 "$db" "CREATE TABLE aircraft(icao24 TEXT); CREATE TABLE track_end_feature(a); INSERT INTO track_end_feature VALUES('training');"
+chown flighttracker: "$db"*
+dump() { sqlite3 "$1" .dump | sha256sum; }
+was="$(dump "$db")"
+putback() { ./putback-flight-tracker.sh "$@"; }
+no_ "undo with nothing to go back to" "nothing done" putback undo
+no_ "put back something else" "nothing done: that is not" putback "$T/dinner.db"
+for flaw in app-crashes app-loses-data; do
+  touch "$T/$flaw"
+  no_ "put back, but: $flaw" "FAILED: flight-tracker does not work on the copy" putback "$T/f/copy.sqlite3"
+  said "database from before is back in place"
+  said "flight-tracker works on it"
+  rm "$T/$flaw"
+  [ "$was" = "$(dump "$db")" ] && [ ! -e /root/flight-old ] || bad "the old database is not back"
+done
+yes_ "put back" putback "$T/f/copy.sqlite3"
+said "is up, with every account and favourite"
+said "KEEP /root/flight-old.*training data.*cannot be fetched again" "keep the folder with the training data"
+if grep -qiE '(^|[^t] )delete|rm -r' "$T/out"; then bad "it suggests deleting"; fi
+[ "$(sqlite3 "$db" "SELECT count(*) FROM profile")" = 2 ] || bad "the accounts are not there"
+no_ "put back, pasted twice" "nothing done: /root/flight-old exists" putback "$T/f/copy.sqlite3"
+[ "$was" = "$(dump /root/flight-old/flighttracker.db)" ] || bad "the saved database was lost"
+ok "the database from before is still saved, training data included"
+yes_ "undo" putback undo
+[ "$was" = "$(dump "$db")" ] || bad "undo did not bring the old database back"
+no_ "undo, pasted twice" "nothing done" putback undo
+[ "$was" = "$(dump "$db")" ] || bad "the second undo changed something"
+[ -z "$(find /root -maxdepth 1 -name 'putback-check.*')" ] || bad "putback left its work folder"
 
 # What a hacked apps' server can do with its key.
 as_sender() { ssh -F none -T -i /etc/offsite-backup/ssh_key -o BatchMode=yes -o UserKnownHostsFile=/etc/offsite-backup/known_hosts "$@"; }
