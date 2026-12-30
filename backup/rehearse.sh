@@ -256,15 +256,17 @@ ok "none of these changed anything"
 
 rm "$T/app-up"
 no_ "put back while the app is down: it says so" "put back, but flight-tracker does not say that it is up" putback "$copy"
+said "To undo: sudo .*/root/flight-before-.*sqlite3$" "how to undo it"
 touch "$T/app-up"
 yes_ "put back, once more" putback "$copy"
-said "Put back: 2 accounts.*intact.*is up.*signed out"
+said "2 accounts.*intact.*is up.*signed out"
+undo="$(sed -n 's/.*To undo: sudo //p' "$T/out")"
 [ "$then" = "$(lists "$db")" ] && [ "$(rest)" = "training " ] && [ "$(as_app "$db" "SELECT count(*) FROM profile_session")" = 0 ] || bad "not what was expected"
 [ "$(stat -c %U "$db"* | sort -u)" = flighttracker ] || bad "a file is not the app's"
 ok "the copy's rows, nobody signed in, training data untouched, files the app's"
-first="$(find /root -maxdepth 1 -name 'flight-before-*' | sort | head -n 1)"
+first="${undo##* }"
 as_app "$db" "INSERT INTO profile_session VALUES('signed in')"
-yes_ "undo: the file that was saved first" putback "$first"
+yes_ "the undo that the second run prints" bash -c "$undo"
 [ "$now" = "$(lists "$db")" ] && [ "$(as_app "$db" "SELECT count(*) FROM profile_session")" = 0 ] || bad "undo"
 ok "everything is as it was, and nobody is signed in"
 
@@ -294,9 +296,36 @@ sleep 1; pkill -KILL -u flighttracker sqlite3; wait $! 2>/dev/null || true
 [ "$(lists "$db")" = "$now" ] && [ "$(as_app "$db" 'PRAGMA integrity_check')" = ok ] || bad "half a transaction is visible"
 yes_ "killed inside the transaction: nothing of it is there, and again works" putback "$copy"
 
+# Healthy, but it cannot be checked: never the advice to move it.
+chown root "$db"; chmod 600 "$db"
+no_ "the database in use has the wrong owner" "could not check the database in use. That does not mean it is damaged" putback "$copy"
+if grep -q 'mv -T' "$T/out"; then bad "it says to move a healthy database"; fi
+chown flighttracker "$db"
+for error in "Error: database or disk is full (13)" "Error: database is locked (5)" ""; do
+  mv "$T/bin/runuser" "$T/runuser"
+  printf '#!/bin/sh\necho "%s" >&2\n[ -z "%s" ]\n' "$error" "$error" >"$T/bin/runuser"; chmod +x "$T/bin/runuser"
+  no_ "sqlite says: ${error:-nothing at all, and that all is well}" "could not check the database in use.*" putback "$copy"
+  mv "$T/runuser" "$T/bin/runuser"
+  if grep -q 'mv -T' "$T/out"; then bad "it says to move a healthy database"; fi
+done
+yes_ "and then it works again" putback "$copy"
+# A disk that is really full.
+is="$(lists "$db")"
+mkdir "$T/full" && mount -t tmpfs -o size=64k,mode=1777 tmpfs "$T/full"
+head -c 1000000 /dev/zero >"$T/full/filler" 2>/dev/null || true
+no_ "the disk is full" "nothing was changed|nothing done" env TMPDIR="$T/full" ./putback-flight-tracker.sh "$first"
+umount "$T/full"
+if grep -q 'mv -T\|is damaged' "$T/out"; then cat "$T/out" >&2; bad "it calls a healthy database damaged"; fi
+[ "$is" = "$(lists "$db")" ] || bad "something was changed"
+# Many saved files.
+for i in {1..400}; do : >"/root/flight-before-$(date -u +%Y%m%dT%H%M%S)-many$i.sqlite3"; done
+yes_ "put back with hundreds of saved files" putback "$copy"
+said "To undo: sudo "
+rm -f /root/flight-before-*-many*
+
 # The database in use is damaged: the command it prints, twice, then again.
 dd if=/dev/zero of="$db" bs=1024 seek=4 count=40 conv=notrunc status=none
-no_ "the database in use is damaged" "nothing done: the database in use is missing or damaged" putback "$copy"
+no_ "the database in use is damaged" "nothing done: the database in use is damaged" putback "$copy"
 sed -n 's/^sudo //; s/ sudo / /gp' "$T/out" | tail -n 1 >"$T/fresh.sh"
 grep -q '^systemctl stop.*mv -T.*systemctl start flight-tracker$' "$T/fresh.sh" || bad "no command to start afresh"
 yes_ "start afresh with the command it prints" bash "$T/fresh.sh"
@@ -340,10 +369,10 @@ grep -q 'timeout 5m head' /usr/local/sbin/backup-receive || bad "the new version
 # Fourteen are kept.
 first="$(basename "$(newest flight-tracker)")"; first="${first:10}"
 while [ "$(count flight-tracker)" -lt 14 ]; do a_day_later; sleep 1; offsite-backup.sh one flight-tracker >/dev/null; done
-find "$files/flight-tracker" -name "*$first" | grep -q . || bad "14 with the first expected"
+[ -n "$(find "$files/flight-tracker" -name "*$first")" ] || bad "14 with the first expected"
 for _ in 1 2; do a_day_later; sleep 1; offsite-backup.sh one flight-tracker >/dev/null; done
 [ "$(count flight-tracker)" = 14 ] || bad "14 expected"
-if find "$files/flight-tracker" -name "*$first" | grep -q .; then bad "the first should be gone"; fi
+[ -z "$(find "$files/flight-tracker" -name "*$first")" ] || bad "the first should be gone"
 ok "the newest 14 are kept, the oldest goes"
 
 # A backup that succeeded only yesterday evening does not make tonight's skip.
