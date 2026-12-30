@@ -256,15 +256,17 @@ ok "none of these changed anything"
 
 rm "$T/app-up"
 no_ "put back while the app is down: it says so" "put back, but flight-tracker does not say that it is up" putback "$copy"
+said "To undo: sudo .*/root/flight-before-.*sqlite3$" "how to undo it"
 touch "$T/app-up"
 yes_ "put back, once more" putback "$copy"
-said "Put back: 2 accounts.*intact.*is up.*signed out"
+said "2 accounts.*intact.*is up.*signed out"
+undo="$(sed -n 's/.*To undo: sudo //p' "$T/out")"
 [ "$then" = "$(lists "$db")" ] && [ "$(rest)" = "training " ] && [ "$(as_app "$db" "SELECT count(*) FROM profile_session")" = 0 ] || bad "not what was expected"
 [ "$(stat -c %U "$db"* | sort -u)" = flighttracker ] || bad "a file is not the app's"
 ok "the copy's rows, nobody signed in, training data untouched, files the app's"
-first="$(find /root -maxdepth 1 -name 'flight-before-*' | sort | head -n 1)"
+first="${undo##* }"
 as_app "$db" "INSERT INTO profile_session VALUES('signed in')"
-yes_ "undo: the file that was saved first" putback "$first"
+yes_ "the undo that the second run prints" bash -c "$undo"
 [ "$now" = "$(lists "$db")" ] && [ "$(as_app "$db" "SELECT count(*) FROM profile_session")" = 0 ] || bad "undo"
 ok "everything is as it was, and nobody is signed in"
 
@@ -294,9 +296,23 @@ sleep 1; pkill -KILL -u flighttracker sqlite3; wait $! 2>/dev/null || true
 [ "$(lists "$db")" = "$now" ] && [ "$(as_app "$db" 'PRAGMA integrity_check')" = ok ] || bad "half a transaction is visible"
 yes_ "killed inside the transaction: nothing of it is there, and again works" putback "$copy"
 
+# Healthy, but it cannot be checked: never the advice to move it.
+chown root "$db"; chmod 600 "$db"
+no_ "the database in use has the wrong owner" "could not check the database in use. That does not mean it is damaged" putback "$copy"
+if grep -q 'mv -T' "$T/out"; then bad "it says to move a healthy database"; fi
+chown flighttracker "$db"
+for error in "database or disk is full (13)" "database is locked (5)"; do
+  mv "$T/bin/runuser" "$T/runuser"
+  printf '#!/bin/sh\necho "Error: %s" >&2\nexit 1\n' "$error" >"$T/bin/runuser"; chmod +x "$T/bin/runuser"
+  no_ "sqlite says: $error" "could not check the database in use.*" putback "$copy"
+  mv "$T/runuser" "$T/bin/runuser"
+  if grep -q 'mv -T' "$T/out"; then bad "it says to move a healthy database"; fi
+done
+yes_ "and then it works again" putback "$copy"
+
 # The database in use is damaged: the command it prints, twice, then again.
 dd if=/dev/zero of="$db" bs=1024 seek=4 count=40 conv=notrunc status=none
-no_ "the database in use is damaged" "nothing done: the database in use is missing or damaged" putback "$copy"
+no_ "the database in use is damaged" "nothing done: the database in use is damaged" putback "$copy"
 sed -n 's/^sudo //; s/ sudo / /gp' "$T/out" | tail -n 1 >"$T/fresh.sh"
 grep -q '^systemctl stop.*mv -T.*systemctl start flight-tracker$' "$T/fresh.sh" || bad "no command to start afresh"
 yes_ "start afresh with the command it prints" bash "$T/fresh.sh"
