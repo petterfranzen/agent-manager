@@ -38,11 +38,15 @@ full setup, for bringing it back.
 **To bring it back:**
 1. Put credit on OpenRouter. If the keys were revoked, put new ones in
    `/etc/section9/hermes.env` and `sandbox.env` ("VPS step 1").
+   Set `daily_cap_usd` in `/etc/section9/limits.toml` to what may be spent a day: it was
+   left at 6.00, December's temporary value.
 2. Revert the PR that switched the timers off (#177): that restores the timers, their test
    and Dependabot. In the same PR, update the pinned images, which got no updates meanwhile.
 3. When it is merged and CI is green, read the diff, then on the VPS:
    `sudo git -C /opt/agent-manager pull --ff-only && sudo /opt/agent-manager/vps/install.sh`.
    It builds and starts the containers, turns the timers on and pins the files.
+   It also removes every Traefik container on the server: if something new uses Traefik by
+   then, change that step of `install.sh` first.
 4. Check as in "VPS step 4".
 
 ## Setting up the VPS
