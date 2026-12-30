@@ -35,7 +35,13 @@ case "${1:-}" in
     ;;
   remove)
     rm -rf "$home/.ssh" /usr/local/sbin/backup-receive
-    if id "$user" >/dev/null 2>&1; then userdel "$user"; fi
+    # systemd keeps a process of the user for a moment after a sign-in; userdel refuses then.
+    for _ in {1..10}; do
+      id "$user" >/dev/null 2>&1 || break
+      pkill -KILL -u "$user" || true
+      userdel "$user" 2>/dev/null || sleep 1
+    done
+    if id "$user" >/dev/null 2>&1; then die "could not remove the user $user; run this again"; fi
     echo "Removed. The copies are still in $home/files. To delete them too: sudo rm -r $home"
     ;;
   *) die "usage: receiver.sh install|remove" ;;
