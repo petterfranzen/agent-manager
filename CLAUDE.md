@@ -13,8 +13,10 @@ the Max plan, does all of it. Their code stays here so they can be brought back.
 - Ask Petter only when something is urgent or theirs to decide; otherwise decide,
   delegate and report (Petter, 29 Oct).
 - Hand small, mechanical jobs (fetching data, checking CI, opening PRs, lookups)
-  to Sonnet sub-agents and keep your own effort for review, planning and judgment
-  (Petter's preference). No complex coding on Haiku (Petter, 29 Dec).
+  to sub-agents and keep your own effort for review, planning and judgment
+  (Petter's preference). Sub-agents and new sessions run on the current Opus by
+  default, not Sonnet; use a smaller model only when Fable advises it for that job
+  (Petter, 1 Jan). No complex coding on Haiku (Petter, 29 Dec).
 
 ## Sessions
 - Work expected to change a project's own repo runs in its own session, one per
