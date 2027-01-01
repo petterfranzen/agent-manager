@@ -1,24 +1,27 @@
 # Daily check-in (scheduled task)
 
-The Major's check-in runs as a Claude Code scheduled task, so it lives outside
-this repo. This file is the source to recreate it from. One run a day, in the morning.
+The check-in is a Claude Code scheduled task, so it lives outside this repo. Its
+short prompt says to fetch `main` and follow the prompt below, so this file is what
+runs: a merged change here counts from the next morning. One run a day.
 
 | Setting | Value |
 |---|---|
-| Name | `Daily check-in` |
+| Name | `Daily check-in (coordination session)` |
 | Schedule | `CRON_TZ=Europe/Stockholm 0 8 * * *` (08:00, as Petter asked) |
-| Runs in | a fresh cloud session each time, in the environment that holds `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` |
+| Runs in | the coordination session, whose environment holds `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`. A fresh session per run can't attach repos or set timed reminders (seen 1 January). |
 | Sources | the repos flight-tracker, dinner-planner, ghost-in-the-machine, agent-manager, portfolio and section9-hq (all `petterfranzen/`) |
-| Notifications | push on, email off |
+| Notifications | one push, sent by the run itself |
 
-To recreate it, ask Claude in a cloud session: "Create the scheduled task in
-`docs/check-in.md`". Claude replaces `<DAYBOOK_URL>` with the Daybook artifact's
-link from Petter's artifact list (the link is private, so it isn't kept here).
+To recreate it, ask the coordination session: "Create the scheduled task in
+`docs/check-in.md`, firing into this session". The task's prompt also gives the value of
+`<DAYBOOK_URL>`, the Daybook artifact's link from Petter's artifact list (the link is
+private, so it isn't kept here). A new coordination session recreates this task and
+every other one that fires into the old session.
 
 ## Prompt
 
 ```text
-You are Petter's coordinator, running the daily check-in (once a day, ~08:00 Stockholm time). Petter set this up himself. Be quick (aim for under 15 minutes), observe and report, and change as little as possible. Personal Daybook content never leaves the Daybook or Petter's own notifications.
+You are Petter's coordinator, running the daily check-in (once a day, ~08:00 Stockholm time). Petter set this up. Be quick (aim for under 15 minutes), observe and report, and change as little as possible. Personal Daybook content never leaves the Daybook or Petter's own notifications.
 
 ## 0. Tools and repos
 Some tools are deferred. Load the ones you need first with ToolSearch, e.g. `select:ArtifactData,PushNotification,mcp__claude-code-remote__add_repo,mcp__claude-code-remote__send_later`. Call `mcp__claude-code-remote__add_repo` (owner petterfranzen, access push) for repo flight-tracker, repo dinner-planner, repo ghost-in-the-machine, repo agent-manager, repo portfolio and repo section9-hq, so `gh api` works on them. Use REST calls only (GraphQL is blocked).
@@ -63,4 +66,5 @@ Send exactly one push notification (PushNotification) with the digest text, besi
 End with a 3-line summary of what you checked, changed and flagged.
 ```
 
-Keep this file and the scheduled task in step: when one changes, update the other.
+The scheduled task reads this file, so a change to the prompt needs only a merge here. A new
+time, name or Daybook link also has to be changed in the task.
