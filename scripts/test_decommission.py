@@ -302,7 +302,7 @@ class Decommission(unittest.TestCase):
             self.assertEqual((calls, r.stdout, r.stderr), ([], "", ""))
         self.live(self.GAMES, self.ONE)   # e.g. Petter made the package public
         r, _ = self.sync_live()
-        self.assertIn("games: applied", r.stdout)
+        self.assertIn("games: applied", r.stdout, r.stderr)
 
     def test_live_tag_gone_or_odd_leaves_the_site_running(self):
         self.live_sites()
@@ -327,7 +327,7 @@ class Decommission(unittest.TestCase):
         self.assertIn(self.ONE, self.state("games.env"))
         self.live(self.GAMES, "sha256:" + "3" * 64)
         r, _ = self.sync_live(FAKE_BAD_TRIAL=self.TWO)
-        self.assertIn("games: applied", r.stdout)
+        self.assertIn("games: applied", r.stdout, r.stderr)
         self.assertIsNone(self.state("games-failed"))
 
     def test_live_site_goes_back_when_the_swap_fails(self):
@@ -362,7 +362,7 @@ class Decommission(unittest.TestCase):
         # Later ticks: a new games release never runs a command on the portfolio.
         self.live(self.GAMES, "sha256:" + "3" * 64)
         r, calls = self.sync_live(AM_PORTFOLIO_GIT_URL=url)
-        self.assertIn("games: applied", r.stdout)
+        self.assertIn("games: applied", r.stdout, r.stderr)
         self.assertFalse([c for c in calls if "portfolio" in c], calls)
         # And a portfolio failure does not stop the sites.
         (self.t / "state" / "portfolio-applied").unlink()
@@ -377,10 +377,10 @@ class Decommission(unittest.TestCase):
         self.live(self.GAMES, self.TWO)
         image = f"ghcr.io/{self.GAMES}"
         old = "sha256:" + "0" * 64
-        _, calls = self.sync_live(FAKE_IMAGES=f"{image}@{old} {image}@{self.ONE} {image}@{self.TWO}")
+        r, calls = self.sync_live(FAKE_IMAGES=f"{image}@{old} {image}@{self.ONE} {image}@{self.TWO}")
         removed = [c.split()[-1] for c in calls if "image rm" in c]
         swap = next(i for i, c in enumerate(calls) if "--project-name games " in c)
-        self.assertEqual(removed, [f"{image}@{old}", f"{image}@{old}", f"{image}@{self.ONE}"])
+        self.assertEqual(removed, [f"{image}@{old}", f"{image}@{old}", f"{image}@{self.ONE}"], r.stderr)
         self.assertGreater(next(i for i, c in enumerate(calls) if c.endswith(f"image rm {image}@{self.ONE}")), swap)
 
     def test_gated_off_does_nothing(self):

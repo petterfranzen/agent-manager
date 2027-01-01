@@ -517,7 +517,7 @@ live_site_sync() { # live_site_sync <name> <package>
     fi
     return 1
   fi
-  if ! printf 'SITE_IMAGE=%s\n' "$ref" | install -m 0600 /dev/stdin "$state.env"; then
+  if ! { (umask 077; printf 'SITE_IMAGE=%s\n' "$ref" >"$state.env.new") && mv -f "$state.env.new" "$state.env"; }; then
     err "$name: cannot write $state.env"
     return 1
   fi
