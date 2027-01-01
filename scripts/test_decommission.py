@@ -44,6 +44,32 @@ exit 0
 """
 
 
+# Put in front of FAKE_CURL: answers the registry's two calls from files in
+# $FAKE_REGISTRY_DIR, one per package, and fails like curl -f when there is none.
+FAKE_REGISTRY = """#!/bin/sh
+for a; do url=$a; done
+case "$url" in
+  http://registry/token*) p=${url##*/}; [ -e "$FAKE_REGISTRY_DIR/${p%%:*}" ] || exit 22; echo '{"token":"t"}'; exit 0 ;;
+  http://registry/v2/*) p=${url%/manifests/live}; printf 'HTTP/2 200\\r\\nDocker-Content-Digest: %s\\r\\n' "$(cat "$FAKE_REGISTRY_DIR/${p##*/}")"; exit 0 ;;
+esac
+"""
+
+# Logs "docker [SITE_IMAGE SITE_PORT] args". FAKE_BAD_TRIAL / FAKE_BAD_SWAP: a digest
+# that does not become healthy in the trial project / in the site's own.
+FAKE_LIVE_DOCKER = """#!/bin/sh
+echo "docker [${SITE_IMAGE:-} ${SITE_PORT:-}] $*" >> "$FAKE_LOG"
+case "$*" in
+  "pull "*) [ -z "${FAKE_PULL_FAILS:-}" ] || exit 1 ;;
+  "image inspect"*.Config.Volumes*) echo "${FAKE_VOLUME:-none}" ;;
+  "image inspect"*) echo "ghcr.io/petterfranzen/portfolio@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ;;
+  "image ls"*) for i in ${FAKE_IMAGES:-}; do case "$i" in "$4"@*) echo "$i" ;; esac; done ;;
+  *"-trial "*" up "*) [ "${SITE_IMAGE#*@}" != "${FAKE_BAD_TRIAL:-none}" ] || exit 1 ;;
+  *" up "*) [ -z "${FAKE_SWAPS_FAIL:-}" ] || exit 1; [ "${SITE_IMAGE#*@}" != "${FAKE_BAD_SWAP:-none}" ] || exit 1 ;;
+esac
+exit 0
+"""
+
+
 def git(*args, cwd):
     subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
                    env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
@@ -121,6 +147,7 @@ class Decommission(unittest.TestCase):
             "AM_BACKUP_DIR": str(t / "backups"), "AM_SECRETS_KEEP_DIR": str(t / "kept"), "AM_HEAL": str(t / "no-heal"),
             "FAKE_LOG": str(self.log), "FAKE_MOUNT": str(t / "mount"),
             "AM_PORTFOLIO_GIT_URL": "",   # off unless a test turns it on
+            "AM_REGISTRY": "",            # the same, for the sites that follow a `live` tag
             **extra,
         }
         return subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True)
@@ -211,6 +238,167 @@ class Decommission(unittest.TestCase):
         r = self.run_sync(AM_PORTFOLIO_GIT_URL=url, FAKE_PULL_FAILS="1")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("the step failed", r.stderr)
+
+    # The sites that follow a `live` tag (games).
+
+    GAMES = "petterfranzen/ghost-in-the-machine"
+    ONE, TWO = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+
+    def live_sites(self):
+        """A stand-in registry (curl) and a docker that logs each call with its SITE_* values."""
+        (self.repo / "deploy" / "games").mkdir()
+        (self.repo / "deploy" / "games" / "compose.yaml").write_text("services: {}\n")
+        git("add", ".", cwd=self.repo)
+        git("commit", "-qm", "live sites", cwd=self.repo)
+        git("push", "-q", "origin", "HEAD:main", cwd=self.repo)
+        self.registry = self.t / "registry"
+        self.registry.mkdir()
+        (self.t / "bin" / "curl").write_text(FAKE_CURL.replace("#!/bin/sh\n", FAKE_REGISTRY, 1))
+        (self.t / "bin" / "docker").write_text(FAKE_LIVE_DOCKER)
+        for name in ("curl", "docker"):
+            (self.t / "bin" / name).chmod(0o755)
+
+    def live(self, package, digest):
+        """Moves a package's `live` tag; None = no such package, or a private one."""
+        f = self.registry / package.split("/")[1]
+        f.write_text(digest) if digest else f.unlink(missing_ok=True)
+
+    def sync_live(self, **extra):
+        before = len(self.calls())
+        r = self.run_sync(AM_REGISTRY="http://registry", FAKE_REGISTRY_DIR=str(self.registry), **extra)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r, self.calls()[before:]
+
+    def state(self, name):
+        f = self.t / "state" / name
+        return f.read_text() if f.exists() else None
+
+    def test_live_sites_start_beside_then_replace(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        r, calls = self.sync_live()
+        ups = [c for c in calls if " up -d --wait" in c]
+        ref = f"ghcr.io/{self.GAMES}@{self.ONE}"
+        self.assertEqual(len(ups), 2, calls)
+        self.assertIn(f"[{ref} 0] compose --project-name games-trial ", ups[0])
+        self.assertIn(f"[{ref} ] compose --project-name games ", ups[1])
+        self.assertEqual(self.state("games.env"), f"SITE_IMAGE={ref}\n")
+        self.assertEqual((self.t / "state" / "games.env").stat().st_mode & 0o777, 0o600)
+        self.assertIn(f"pull {ref}", " ".join(calls))
+        _, calls = self.sync_live()
+        self.assertEqual(calls, [], "an unchanged tag runs no docker command")
+
+    def test_live_site_waits_quietly_and_recovers(self):
+        """No package, a private one and a missing tag all look the same to the sync."""
+        self.live_sites()
+        r, calls = self.sync_live()
+        self.assertEqual((calls, r.stderr), ([], ""))
+        self.assertIn("games: cannot read", r.stdout)
+        for _ in range(5):
+            r, calls = self.sync_live()
+            self.assertEqual((calls, r.stdout, r.stderr), ([], "", ""))
+        self.live(self.GAMES, self.ONE)   # e.g. Petter made the package public
+        r, _ = self.sync_live()
+        self.assertIn("games: applied", r.stdout, r.stderr)
+
+    def test_live_tag_gone_or_odd_leaves_the_site_running(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        self.sync_live()
+        for value in (None, "sha256:short", "$(reboot)"):
+            self.live(self.GAMES, value)
+            r, calls = self.sync_live()
+            self.assertEqual((calls, r.stderr), ([], ""), value)
+
+    def test_live_release_that_fails_its_trial_never_touches_the_site(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        self.sync_live()
+        self.live(self.GAMES, self.TWO)
+        tried = []
+        for _ in range(13):
+            r, calls = self.sync_live(FAKE_BAD_TRIAL=self.TWO)
+            self.assertFalse([c for c in calls if "--project-name games " in c], calls)
+            tried.append("does not become healthy" in r.stderr)
+        self.assertEqual(tried, [True] * 3 + [False] * 9 + [True], "three tries, then once an hour")
+        self.assertIn(self.ONE, self.state("games.env"))
+        self.live(self.GAMES, "sha256:" + "3" * 64)
+        r, _ = self.sync_live(FAKE_BAD_TRIAL=self.TWO)
+        self.assertIn("games: applied", r.stdout, r.stderr)
+        self.assertIsNone(self.state("games-failed"))
+
+    def test_live_site_goes_back_when_the_swap_fails(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        self.sync_live()
+        self.live(self.GAMES, self.TWO)
+        r, calls = self.sync_live(FAKE_BAD_SWAP=self.TWO)
+        last = [c for c in calls if "--project-name games " in c][-1]
+        self.assertIn(f"@{self.ONE} ] compose", last)
+        self.assertIn(" up -d --wait", last)
+        self.assertIn("went back to", r.stderr)
+        self.assertIn(self.ONE, self.state("games.env"))
+
+    def test_live_tag_moved_back_after_an_unfinished_swap_is_applied(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        self.sync_live()
+        self.live(self.GAMES, self.TWO)
+        r, _ = self.sync_live(FAKE_SWAPS_FAIL="1")
+        self.assertIn("going back to", r.stderr)
+        self.live(self.GAMES, self.ONE)
+        r, calls = self.sync_live()
+        self.assertIn(f"games: applied ghcr.io/{self.GAMES}@{self.ONE}", r.stdout, r.stderr)
+        self.assertTrue([c for c in calls if "--project-name games " in c], calls)
+        r, calls = self.sync_live()
+        self.assertEqual((calls, r.stdout, r.stderr), ([], "", ""), "then it is quiet again")
+
+    def test_live_image_with_a_volume_is_refused(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        r, calls = self.sync_live(FAKE_VOLUME="volume")
+        self.assertIn("declares a VOLUME", r.stderr)
+        self.assertFalse([c for c in calls if " up " in c], calls)
+
+    def test_live_first_release_that_fails_is_taken_down(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        _, calls = self.sync_live(FAKE_BAD_SWAP=self.ONE)
+        self.assertTrue([c for c in calls if "--project-name games " in c][-1].endswith(" down"), calls)
+        self.assertIsNone(self.state("games.env"))
+
+    def test_live_sites_and_the_portfolio_do_not_affect_each_other(self):
+        url, sha = self.portfolio_origin()
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        r, calls = self.sync_live(AM_PORTFOLIO_GIT_URL=url, FAKE_BAD_TRIAL=self.ONE)
+        self.assertIn("games: the step failed", r.stderr)
+        self.assertIn("portfolio: applied", r.stdout, r.stderr)
+        self.assertTrue(self.state("portfolio-applied").startswith(sha + "-"))
+        # Later ticks: a new games release never runs a command on the portfolio.
+        self.live(self.GAMES, "sha256:" + "3" * 64)
+        r, calls = self.sync_live(AM_PORTFOLIO_GIT_URL=url)
+        self.assertIn("games: applied", r.stdout, r.stderr)
+        self.assertFalse([c for c in calls if "portfolio" in c], calls)
+        # And a portfolio failure does not stop the games.
+        (self.t / "state" / "portfolio-applied").unlink()
+        self.live(self.GAMES, self.TWO)
+        r, _ = self.sync_live(AM_PORTFOLIO_GIT_URL=url, FAKE_PULL_FAILS="1")
+        self.assertIn("portfolio: the step failed", r.stderr)
+        self.assertIn("games: ", r.stderr, "the games were still looked at")
+
+    def test_live_site_removes_only_old_images(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        self.sync_live()
+        self.live(self.GAMES, self.TWO)
+        image = f"ghcr.io/{self.GAMES}"
+        old = "sha256:" + "0" * 64
+        r, calls = self.sync_live(FAKE_IMAGES=f"{image}@{old} {image}@{self.ONE} {image}@{self.TWO}")
+        removed = [c.split()[-1] for c in calls if "image rm" in c]
+        swap = next(i for i, c in enumerate(calls) if "--project-name games " in c)
+        self.assertEqual(removed, [f"{image}@{old}", f"{image}@{old}", f"{image}@{self.ONE}"], r.stderr)
+        self.assertGreater(next(i for i, c in enumerate(calls) if c.endswith(f"image rm {image}@{self.ONE}")), swap)
 
     def test_gated_off_does_nothing(self):
         r = self.run_sync()

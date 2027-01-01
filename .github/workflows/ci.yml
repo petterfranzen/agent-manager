@@ -67,6 +67,26 @@ jobs:
           print("portfolio compose ok")
           EOF2
 
+      - name: Games compose (Hetzner)
+        run: |
+          set -euo pipefail
+          for site in games:8082; do
+            name=${site%:*}
+            export SITE_IMAGE=ghcr.io/petterfranzen/$name@sha256:0000000000000000000000000000000000000000000000000000000000000000
+            docker compose -f "deploy/$name/compose.yaml" config --format json | python3 -c '
+          import json, sys
+          name, port = sys.argv[1].split(":")
+          c = json.load(sys.stdin)
+          assert c["name"] == name and list(c["services"]) == [name], c
+          s = c["services"][name]
+          assert [(p["host_ip"], p["published"], p["target"]) for p in s["ports"]] == [("127.0.0.1", port, 80)], s["ports"]
+          assert s["mem_limit"] == str(64 * 2**20) and s["pids_limit"] and float(s["cpus"]) == 0.5, "limits"
+          assert s["cap_drop"] == ["ALL"] and sorted(s["cap_add"]) == ["CHOWN", "SETGID", "SETUID"], "capabilities"
+          assert s["security_opt"] == ["no-new-privileges:true"] and "/healthz" in str(s["healthcheck"]["test"])
+          print(name, "compose ok")
+          ' "$site"
+          done
+
   roster:
     name: Roster script tests
     runs-on: ubuntu-latest

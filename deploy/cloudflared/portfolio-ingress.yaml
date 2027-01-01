@@ -1,4 +1,4 @@
-# cloudflared ingress for the portfolio on the Hetzner VM.
+# cloudflared ingress for the portfolio and the games on the Hetzner VM.
 #
 # The VM's tunnel runs from a token (`cloudflared service install`), so its
 # ingress lives in the Cloudflare dashboard, not in a file on the box (see
@@ -8,6 +8,7 @@
 #   Zero Trust -> Networks -> Tunnels -> <the VM's tunnel> -> Public hostnames
 #     marblehouse.tech      ->  HTTP  localhost:8081
 #     www.marblehouse.tech  ->  HTTP  localhost:8081
+#     games.marblehouse.tech  ->  HTTP  localhost:8082
 
 ingress:
   # flight-tracker on the same box.
@@ -22,6 +23,11 @@ ingress:
       connectTimeout: 10s
   - hostname: www.marblehouse.tech
     service: http://localhost:8081
+    originRequest:
+      connectTimeout: 10s
+  # The games (ghost-in-the-machine).
+  - hostname: games.marblehouse.tech
+    service: http://localhost:8082
     originRequest:
       connectTimeout: 10s
   # Old names, until pastabake.cloud expires on 16 Feb 2027. The old flight
