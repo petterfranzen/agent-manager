@@ -3,7 +3,7 @@
 | Server | Runs | Updated by |
 |---|---|---|
 | Hostinger VPS | Section 9: Hermes, the sandbox, the `hq` pages (`vps/compose.yaml`), and the `section9-*` timers; once set up, it keeps the apps' backups | `section9-sync`, from this repo's `main` |
-| Hetzner VM | flight-tracker (its own repo and deploy) and the portfolio | `agent-manager-sync` for the portfolio |
+| Hetzner VM | flight-tracker and the dinner planner (own repos and deploys), the portfolio, the games and Vim Quest | `agent-manager-sync` for the last three |
 
 Secrets live in root-only files on the servers and in Petter's password manager.
 Nothing here is typed into chat.
@@ -306,13 +306,51 @@ If the VPS is retired, the backups end with it: set up another place first.
 ## What the Hetzner VM runs now
 
 flight-tracker (see its `deploy/hetzner/README.md`) and the portfolio: one nginx
-container on `127.0.0.1:8081`, behind the VM's cloudflared tunnel.
+container on `127.0.0.1:8081`, behind the VM's cloudflared tunnel. Also the dinner planner
+(8083, its own repo), and, once set up (below), two more static sites:
+
+| Site | Package (tag `live`) | Port | Address |
+|---|---|---|---|
+| games | `ghcr.io/petterfranzen/ghost-in-the-machine` | 8082 | `games.marblehouse.tech` |
+| vim-quest | `ghcr.io/petterfranzen/nvim-trainer` | 8085 | `vim.marblehouse.tech` |
 
 `agent-manager-sync.timer` (every 5 min, `deploy/vm-sync.sh`) applies this repo's
 `main` once CI is green, and on every tick pulls the portfolio: the image of
 portfolio `main`'s commit, once its CI is green, pinned by digest.
 Anyone who can merge to either `main` can change what runs there, so both need a
 PR.
+
+For the games and Vim Quest it asks the package registry which image the tag `live`
+points at. A new one first runs beside the site on a spare port. When it is healthy it
+replaces the running one, by digest; if it then fails, the previous one goes back. A
+missing tag, a private package or a broken image leaves the running site alone.
+
+**The gate for these two is their own CI.** The server doesn't check GitHub: it runs
+whatever `live` points at. CI must move the tag only from `main` and only after all
+checks are green. Anyone who can push to the package, or change the workflow that does,
+decides what runs there, so keep that workflow to `main`, and package write access to that
+repo alone. The container has no volumes or secrets, few rights and 64 MB of memory, but it
+can reach the internet, and a bad image could show visitors anything under that address.
+
+### Put the games and Vim Quest online (Petter, once)
+
+Do this after both repos have published their first image. The order doesn't matter.
+
+1. **Make the two packages public.** On GitHub: your profile, **Packages**,
+   `ghost-in-the-machine`, **Package settings**, **Change visibility**, **Public**. The same
+   for `nvim-trainer`. The repos can stay private; the packages hold only the finished
+   sites. *You see* the label "Public" on each package. Within about five minutes the
+   server starts the site. **This can't be undone**: GitHub can't make a public package
+   private again, only delete it.
+2. **Add two routes to the tunnel.** In Cloudflare Zero Trust: **Networks**, **Tunnels**, the
+   tunnel that already has `marblehouse.tech`, **Public hostnames**, **Add**:
+   - `games.marblehouse.tech`, type HTTP, `localhost:8082`
+   - `vim.marblehouse.tech`, type HTTP, `localhost:8085`
+
+   *You see* both in the list, and the sites on `https://games.marblehouse.tech` and
+   `https://vim.marblehouse.tech`. "502 Bad Gateway" means that the site hasn't started on
+   the server yet: check step 1 and wait five minutes. **Undo:** delete the two routes; the
+   addresses stop working and nothing else changes.
 
 ### Rebuild it from nothing
 
@@ -343,7 +381,7 @@ journalctl -u agent-manager-sync -n 50
 cat /var/lib/agent-manager/sync-state.json
 systemctl start agent-manager-sync                  # run now
 systemctl disable --now agent-manager-sync.timer    # pause; enable --now resumes
-curl -fsS http://127.0.0.1:8081/healthz
+curl -fsS http://127.0.0.1:8081/healthz             # 8082 games, 8085 vim-quest
 docker compose --project-name portfolio -f /opt/agent-manager/deploy/portfolio/compose.yaml \
   --env-file /var/lib/agent-manager/portfolio.env ps
 ```
@@ -351,3 +389,9 @@ docker compose --project-name portfolio -f /opt/agent-manager/deploy/portfolio/c
   `git -C /opt/agent-manager pull --ff-only && bash /opt/agent-manager/deploy/install-sync.sh`.
 - **The portfolio gave up after 3 tries:** fix the cause, then
   `rm /var/lib/agent-manager/portfolio-failed`.
+- **The games or Vim Quest don't update:** the log says why. "cannot read ...:live" is logged
+  once and then asked again on every run, for ever. A broken image is tried three times, then
+  about once an hour; to try at once, `rm /var/lib/agent-manager/games-failed` (or `vim-quest-failed`).
+  To go back to an older release, move the tag `live` back to it.
+- **Disk:** `docker system df`. Of the games and Vim Quest only the running image stays, plus a new
+  one while it is being tried.

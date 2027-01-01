@@ -42,6 +42,17 @@ PORTFOLIO_FAILED=$STATE_DIR/portfolio-failed
 PORTFOLIO_ENV=$STATE_DIR/portfolio.env
 PORTFOLIO_MAX_ATTEMPTS=3
 
+# More static sites: "<name> <GHCR package>". Their repos may be private, so nothing
+# is read from GitHub: each repo's own CI moves the package's tag `live` once all its
+# checks are green, and live_site_sync() follows that tag. The package is public. The
+# port is in deploy/<name>/compose.yaml.
+LIVE_SITES=(
+  "games petterfranzen/ghost-in-the-machine"
+  "vim-quest petterfranzen/nvim-trainer"
+)
+# An empty AM_REGISTRY turns these sites off (for the tests).
+REGISTRY=${AM_REGISTRY-https://ghcr.io}
+
 # Check runs that must be present and green on a commit before it is applied.
 # These are the job names in .github/workflows/ci.yml: update this list when
 # a CI job is added, renamed or removed, or the sync waits for ever.
@@ -422,6 +433,100 @@ portfolio_sync() {
   log "portfolio: applied ${sha:0:7} ($digest)"
 }
 
+# The digest a public package's tag `live` points at now. Fails when the package is
+# missing or private, has no such tag, or the registry does not answer.
+live_digest() { # live_digest <package>
+  local token digest
+  token=$(curl -fsS --max-time 20 "$REGISTRY/token?scope=repository:$1:pull" 2>/dev/null \
+    | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["token"])' 2>/dev/null) || return 1
+  digest=$(curl -fsSI --max-time 20 -H "Authorization: Bearer $token" \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+    -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "$REGISTRY/v2/$1/manifests/live" 2>/dev/null \
+    | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}') || return 1
+  [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  echo "$digest"
+}
+
+# docker compose for a live site. Port 0 = any free port (the trial); "" = the site's own.
+site_compose() { # site_compose <name> <project> <image@digest> <port> <compose args>...
+  local file="$REPO_DIR/deploy/$1/compose.yaml" project=$2 ref=$3 port=$4
+  shift 4
+  SITE_IMAGE=$ref SITE_PORT=$port timeout 120 \
+    docker compose --project-name "$project" -f "$file" "$@" >/dev/null 2>&1
+}
+
+# Removes every image of a package except the given ones. They are pulled by digest and
+# have no tag (hence -a), so this frees the space. Docker refuses to remove one that is in use.
+site_sweep() { # site_sweep <image> <image@digest to keep>...
+  local image=$1 ref
+  shift
+  docker image ls -a "$image" --digests --format '{{.Repository}}@{{.Digest}}' 2>/dev/null | while read -r ref; do
+    case " $* " in *" $ref "*) ;; *) docker image rm "$ref" >/dev/null 2>&1 || true ;; esac
+  done || true
+}
+
+# One live site per call, on every tick. A new release first runs beside the site on a
+# spare port; only when it is healthy does it replace the running one, and if it is not
+# healthy there either, the previous digest goes back. So a missing tag or a broken
+# image leaves the running site alone. State: <name>.env (the digest that runs),
+# <name>-applied, <name>-failed ("<key> <ticks>"), <name>-waiting (already logged).
+live_site_sync() { # live_site_sync <name> <package>
+  local name=$1 image="ghcr.io/$2" state="$STATE_DIR/$1" digest ref key prev ticks=0
+  [ -n "$REGISTRY" ] || return 0
+  if ! digest=$(live_digest "$2"); then
+    # Not an error, logged once: not published yet, still private, or no answer.
+    [ -e "$state-waiting" ] || log "$name: cannot read $image:live (not published yet, private, or no answer); asking again every tick"
+    : >"$state-waiting"
+    return 0
+  fi
+  rm -f "$state-waiting"
+  ref="$image@$digest"
+  # As for the portfolio, an edit to the compose file also rolls out.
+  key="$digest-$(sha256sum "$REPO_DIR/deploy/$name/compose.yaml" 2>/dev/null | cut -c1-12)"
+  [ "$key" != "$(cat "$state-applied" 2>/dev/null || true)" ] || return 0
+
+  # Three tries on consecutive ticks, then about one an hour; a new release starts again.
+  if [ "$(cut -d' ' -f1 "$state-failed" 2>/dev/null)" = "$key" ]; then
+    ticks=$(cut -d' ' -f2 "$state-failed" 2>/dev/null || true)
+    [[ $ticks =~ ^[0-9]+$ ]] || ticks=0
+  fi
+  echo "$key $((ticks + 1))" >"$state-failed"
+  if [ "$ticks" -ge 3 ] && [ $((ticks % 12)) -ne 0 ]; then return 0; fi
+
+  prev=$(sed -n 's/^SITE_IMAGE=//p' "$state.env" 2>/dev/null || true)
+  site_sweep "$image" "$ref" "$prev"
+  if ! timeout 180 docker pull "$ref" >/dev/null 2>&1; then
+    err "$name: cannot pull $ref; the running site is left alone"
+    return 1
+  fi
+  if ! site_compose "$name" "$name-trial" "$ref" 0 up -d --wait --wait-timeout 90; then
+    site_compose "$name" "$name-trial" "$ref" 0 down || true
+    err "$name: $ref does not become healthy; the running site is left alone"
+    return 1
+  fi
+  site_compose "$name" "$name-trial" "$ref" 0 down || true
+  if ! site_compose "$name" "$name" "$ref" "" up -d --wait --wait-timeout 90; then
+    if [ -z "$prev" ]; then
+      site_compose "$name" "$name" "$ref" "" down || true
+      err "$name: $ref did not start; there is no earlier release to go back to"
+    elif site_compose "$name" "$name" "$prev" "" up -d --wait --wait-timeout 90; then
+      err "$name: $ref did not start; went back to $prev"
+    else
+      err "$name: $ref did not start, and going back to $prev failed too"
+    fi
+    return 1
+  fi
+  if ! printf 'SITE_IMAGE=%s\n' "$ref" | install -m 0600 /dev/stdin "$state.env"; then
+    err "$name: cannot write $state.env"
+    return 1
+  fi
+  echo "$key" >"$state-applied"
+  rm -f "$state-failed"
+  site_sweep "$image" "$ref"
+  log "$name: applied $ref"
+}
+
 # Best effort, after a successful apply: re-install the sync's own script and
 # units when deploy/ changed (or the first state has no applied commit).
 # Replacing the running script is safe: install writes a new inode and bash
@@ -592,6 +697,15 @@ fi
 if ! portfolio_sync; then
   err "portfolio: the step failed; it is retried on the next tick"
 fi
+
+# The other sites, on every tick too. A problem with one holds up neither the next
+# one nor the sync.
+for SITE in "${LIVE_SITES[@]}"; do
+  read -r SITE_NAME SITE_PACKAGE <<<"$SITE"
+  if ! live_site_sync "$SITE_NAME" "$SITE_PACKAGE"; then
+    err "$SITE_NAME: the step failed; it is retried later"
+  fi
+done
 
 git fetch --quiet origin main || { err "git fetch failed"; exit 1; }
 TARGET=$(git rev-parse origin/main)
