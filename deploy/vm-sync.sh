@@ -48,7 +48,6 @@ PORTFOLIO_MAX_ATTEMPTS=3
 # port is in deploy/<name>/compose.yaml.
 LIVE_SITES=(
   "games petterfranzen/ghost-in-the-machine"
-  "vim-quest petterfranzen/nvim-trainer"
 )
 # An empty AM_REGISTRY turns these sites off (for the tests).
 REGISTRY=${AM_REGISTRY-https://ghcr.io}

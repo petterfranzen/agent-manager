@@ -2,7 +2,7 @@
 
 How Claude (Claude Code, on Petter's plan) runs the work on Petter's projects: the
 coordinator's rules, the scheduled tasks and the servers. The Hetzner VM runs flight-tracker, the dinner
-planner, the portfolio, the games and Vim Quest; its sync timer for the last three comes from here.
+planner, the portfolio and the games; its sync timer for the last two comes from here.
 
 - **Tasks** are issues in the private repo `section9-hq` (labels `agent:<name>`,
   `status:*`, `waits:*`). Claude sessions do them, one session per repo.

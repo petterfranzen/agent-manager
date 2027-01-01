@@ -67,10 +67,10 @@ jobs:
           print("portfolio compose ok")
           EOF2
 
-      - name: Games and Vim Quest compose (Hetzner)
+      - name: Games compose (Hetzner)
         run: |
           set -euo pipefail
-          for site in games:8082 vim-quest:8085; do
+          for site in games:8082; do
             name=${site%:*}
             export SITE_IMAGE=ghcr.io/petterfranzen/$name@sha256:0000000000000000000000000000000000000000000000000000000000000000
             docker compose -f "deploy/$name/compose.yaml" config --format json | python3 -c '

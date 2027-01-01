@@ -239,17 +239,15 @@ class Decommission(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("the step failed", r.stderr)
 
-    # The sites that follow a `live` tag (games, vim-quest).
+    # The sites that follow a `live` tag (games).
 
     GAMES = "petterfranzen/ghost-in-the-machine"
-    VIM = "petterfranzen/nvim-trainer"
     ONE, TWO = "sha256:" + "1" * 64, "sha256:" + "2" * 64
 
     def live_sites(self):
         """A stand-in registry (curl) and a docker that logs each call with its SITE_* values."""
-        for name in ("games", "vim-quest"):
-            (self.repo / "deploy" / name).mkdir()
-            (self.repo / "deploy" / name / "compose.yaml").write_text("services: {}\n")
+        (self.repo / "deploy" / "games").mkdir()
+        (self.repo / "deploy" / "games" / "compose.yaml").write_text("services: {}\n")
         git("add", ".", cwd=self.repo)
         git("commit", "-qm", "live sites", cwd=self.repo)
         git("push", "-q", "origin", "HEAD:main", cwd=self.repo)
@@ -278,17 +276,15 @@ class Decommission(unittest.TestCase):
     def test_live_sites_start_beside_then_replace(self):
         self.live_sites()
         self.live(self.GAMES, self.ONE)
-        self.live(self.VIM, self.TWO)
         r, calls = self.sync_live()
         ups = [c for c in calls if " up -d --wait" in c]
         ref = f"ghcr.io/{self.GAMES}@{self.ONE}"
-        self.assertEqual(len(ups), 4, calls)
+        self.assertEqual(len(ups), 2, calls)
         self.assertIn(f"[{ref} 0] compose --project-name games-trial ", ups[0])
         self.assertIn(f"[{ref} ] compose --project-name games ", ups[1])
-        self.assertIn("compose --project-name vim-quest ", ups[3])
         self.assertEqual(self.state("games.env"), f"SITE_IMAGE={ref}\n")
         self.assertEqual((self.t / "state" / "games.env").stat().st_mode & 0o777, 0o600)
-        self.assertIn(f"pull ghcr.io/{self.VIM}@{self.TWO}", " ".join(calls))
+        self.assertIn(f"pull {ref}", " ".join(calls))
         _, calls = self.sync_live()
         self.assertEqual(calls, [], "an unchanged tag runs no docker command")
 
@@ -371,14 +367,12 @@ class Decommission(unittest.TestCase):
         self.assertTrue([c for c in calls if "--project-name games " in c][-1].endswith(" down"), calls)
         self.assertIsNone(self.state("games.env"))
 
-    def test_live_sites_do_not_affect_each_other_or_the_portfolio(self):
+    def test_live_sites_and_the_portfolio_do_not_affect_each_other(self):
         url, sha = self.portfolio_origin()
         self.live_sites()
         self.live(self.GAMES, self.ONE)
-        self.live(self.VIM, self.TWO)
         r, calls = self.sync_live(AM_PORTFOLIO_GIT_URL=url, FAKE_BAD_TRIAL=self.ONE)
         self.assertIn("games: the step failed", r.stderr)
-        self.assertIn("vim-quest: applied", r.stdout)
         self.assertIn("portfolio: applied", r.stdout, r.stderr)
         self.assertTrue(self.state("portfolio-applied").startswith(sha + "-"))
         # Later ticks: a new games release never runs a command on the portfolio.
@@ -386,11 +380,12 @@ class Decommission(unittest.TestCase):
         r, calls = self.sync_live(AM_PORTFOLIO_GIT_URL=url)
         self.assertIn("games: applied", r.stdout, r.stderr)
         self.assertFalse([c for c in calls if "portfolio" in c], calls)
-        # And a portfolio failure does not stop the sites.
+        # And a portfolio failure does not stop the games.
         (self.t / "state" / "portfolio-applied").unlink()
         self.live(self.GAMES, self.TWO)
         r, _ = self.sync_live(AM_PORTFOLIO_GIT_URL=url, FAKE_PULL_FAILS="1")
         self.assertIn("portfolio: the step failed", r.stderr)
+        self.assertIn("games: ", r.stderr, "the games were still looked at")
 
     def test_live_site_removes_only_old_images(self):
         self.live_sites()

@@ -72,9 +72,9 @@ new coordination session recreates them and turns the old ones off.
 ## Deploys
 
 Both servers pull their code; nothing deploys to them from outside. The VPS applies agent-manager `main`
-(`vps/sync.sh`); the Hetzner VM pulls the portfolio, the games and Vim Quest (`deploy/vm-sync.sh`).
-For the games and Vim Quest it follows the package tag `live`, which each repo's own CI moves
-when its checks are green; the server doesn't read those repos, so they can be private.
+(`vps/sync.sh`); the Hetzner VM pulls the portfolio and the games (`deploy/vm-sync.sh`).
+For the games it follows the package tag `live`, which the repo's own CI moves when its
+checks are green; the server doesn't read that repo, so it can be private.
 Details in [RUNBOOK.md](RUNBOOK.md). flight-tracker deploys from its own repo.
 
 ## Backups
@@ -136,8 +136,7 @@ live on per-PR `shots/...` branches, because GitHub's API can't attach images.
 | `marblehouse.tech`, `www.marblehouse.tech` | portfolio, Hetzner VM |
 | `flight.marblehouse.tech` | flight-tracker, same VM |
 | `dinner.marblehouse.tech` | Dinner planner, same VM; installs new releases from `main` by itself every 5 minutes |
-| `games.marblehouse.tech` | the games (ghost-in-the-machine), same VM, once set up |
-| `vim.marblehouse.tech` | Vim Quest (nvim-trainer), same VM, once set up |
+| `games.marblehouse.tech` | the games (ghost-in-the-machine), same VM, once set up; Vim Quest is the folder `/vim-quest/` |
 | `hq.sectionnine.dev` | the VPS, behind Cloudflare Access |
 
 Of the old names, `pastabake.cloud` and `www.pastabake.cloud` redirect to
