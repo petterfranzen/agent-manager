@@ -66,6 +66,9 @@ turns it on (docs/CAPACITY.md).
 | Monthly code-health check-in | 1st, 10:37 |
 | Monthly documentation check | 5th, 10:37 |
 
+All three fire into the coordination session, which has the repos and tools they need. A
+new coordination session recreates them and turns the old ones off.
+
 ## Deploys
 
 Both servers pull their code; nothing deploys to them from outside. The VPS applies agent-manager `main`
