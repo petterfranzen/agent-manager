@@ -329,8 +329,8 @@ missing tag, a private package or a broken image leaves the running site alone.
 whatever `live` points at. CI must move the tag only from `main` and only after all
 checks are green. Anyone who can push to the package, or change the workflow that does,
 decides what runs there, so keep that workflow to `main`, and package write access to that
-repo alone. The container has no volumes or secrets, few rights and 64 MB of memory, but it
-can reach the internet, and a bad image could show visitors anything under that address.
+repo alone. The container has no volumes or secrets, few rights, 64 MB of memory and
+half a CPU core, but it can reach the internet and write to the server's disk, and a bad image could show visitors anything under that address.
 
 ### Put the games and Vim Quest online (Petter, once)
 
@@ -394,4 +394,5 @@ docker compose --project-name portfolio -f /opt/agent-manager/deploy/portfolio/c
   about once an hour; to try at once, `rm /var/lib/agent-manager/games-failed` (or `vim-quest-failed`).
   To go back to an older release, move the tag `live` back to it.
 - **Disk:** `docker system df`. Of the games and Vim Quest only the running image stays, plus a new
-  one while it is being tried.
+  one while it is being tried; a rejected one stays until the next release. An image that
+  declares a `VOLUME` is refused.

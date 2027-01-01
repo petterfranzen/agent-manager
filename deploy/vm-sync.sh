@@ -494,10 +494,19 @@ live_site_sync() { # live_site_sync <name> <package>
   echo "$key $((ticks + 1))" >"$state-failed"
   if [ "$ticks" -ge 3 ] && [ $((ticks % 12)) -ne 0 ]; then return 0; fi
 
+  # From here until success nothing counts as applied: if this run is cut off or fails,
+  # moving `live` back to the old release must be acted on too. When that one still runs,
+  # compose leaves its container as it is.
+  rm -f "$state-applied"
   prev=$(sed -n 's/^SITE_IMAGE=//p' "$state.env" 2>/dev/null || true)
   site_sweep "$image" "$ref" "$prev"
   if ! timeout 180 docker pull "$ref" >/dev/null 2>&1; then
     err "$name: cannot pull $ref; the running site is left alone"
+    return 1
+  fi
+  # Compose would carry a volume's old files over to the next release.
+  if [ "$(docker image inspect --format '{{if .Config.Volumes}}volume{{else}}none{{end}}' "$ref" 2>/dev/null)" != none ]; then
+    err "$name: $ref declares a VOLUME (or can't be inspected), which a static site must not; the running site is left alone"
     return 1
   fi
   if ! site_compose "$name" "$name-trial" "$ref" 0 up -d --wait --wait-timeout 90; then

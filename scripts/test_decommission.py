@@ -60,10 +60,11 @@ FAKE_LIVE_DOCKER = """#!/bin/sh
 echo "docker [${SITE_IMAGE:-} ${SITE_PORT:-}] $*" >> "$FAKE_LOG"
 case "$*" in
   "pull "*) [ -z "${FAKE_PULL_FAILS:-}" ] || exit 1 ;;
+  "image inspect"*.Config.Volumes*) echo "${FAKE_VOLUME:-none}" ;;
   "image inspect"*) echo "ghcr.io/petterfranzen/portfolio@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" ;;
   "image ls"*) for i in ${FAKE_IMAGES:-}; do case "$i" in "$4"@*) echo "$i" ;; esac; done ;;
   *"-trial "*" up "*) [ "${SITE_IMAGE#*@}" != "${FAKE_BAD_TRIAL:-none}" ] || exit 1 ;;
-  *" up "*) [ "${SITE_IMAGE#*@}" != "${FAKE_BAD_SWAP:-none}" ] || exit 1 ;;
+  *" up "*) [ -z "${FAKE_SWAPS_FAIL:-}" ] || exit 1; [ "${SITE_IMAGE#*@}" != "${FAKE_BAD_SWAP:-none}" ] || exit 1 ;;
 esac
 exit 0
 """
@@ -341,6 +342,27 @@ class Decommission(unittest.TestCase):
         self.assertIn(" up -d --wait", last)
         self.assertIn("went back to", r.stderr)
         self.assertIn(self.ONE, self.state("games.env"))
+
+    def test_live_tag_moved_back_after_an_unfinished_swap_is_applied(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        self.sync_live()
+        self.live(self.GAMES, self.TWO)
+        r, _ = self.sync_live(FAKE_SWAPS_FAIL="1")
+        self.assertIn("going back to", r.stderr)
+        self.live(self.GAMES, self.ONE)
+        r, calls = self.sync_live()
+        self.assertIn(f"games: applied ghcr.io/{self.GAMES}@{self.ONE}", r.stdout, r.stderr)
+        self.assertTrue([c for c in calls if "--project-name games " in c], calls)
+        r, calls = self.sync_live()
+        self.assertEqual((calls, r.stdout, r.stderr), ([], "", ""), "then it is quiet again")
+
+    def test_live_image_with_a_volume_is_refused(self):
+        self.live_sites()
+        self.live(self.GAMES, self.ONE)
+        r, calls = self.sync_live(FAKE_VOLUME="volume")
+        self.assertIn("declares a VOLUME", r.stderr)
+        self.assertFalse([c for c in calls if " up " in c], calls)
 
     def test_live_first_release_that_fails_is_taken_down(self):
         self.live_sites()

@@ -21,6 +21,7 @@ services:
     cap_add: [CHOWN, SETGID, SETUID]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 64m
+    cpus: 0.5
     pids_limit: 128
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1"]
