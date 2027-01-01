@@ -23,12 +23,12 @@ the Max plan, does all of it. Their code stays here so they can be brought back.
   repo, started and managed only by the coordination session (Petter, 23 Dec).
 - The coordination session keeps the board, reviews, merges and reports to
   Petter. It doesn't do a project's work itself.
-- Sessions have fixed, short names: `Coordinator`, one per repo named after the project,
-  and one `darkstar (local work)` for everything on Petter's computer. A repo without
-  work has no session; the coordinator starts one when there is some and archives what is
-  finished (Petter, 1 Jan).
-- Every setup worth rebuilding has a repo, home services and the computer included
-  (private ones).
+- One coordinator session, one session per repo, and one for local work on Petter's
+  computer (Petter, 1 Jan). The coordinator's way of doing it: short names (`Coordinator`,
+  the project's name, `darkstar (local work)`), a session only while a repo has work, and
+  finished sessions archived.
+- Everything that needs a repo has one, home services included (Petter, 1 Jan). The
+  coordinator makes setup repos private.
 - Repo sessions return only their status to the coordinator: what is
   done, what is blocked, the PR and its commit. Details belong in the PR.
 - Only one coordination session acts at a time. It works from the cloud and never
